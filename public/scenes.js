@@ -11,7 +11,7 @@ const slab = (key, w, d, h, r, o = {}) => { const out = () => G3.roundRect(w, d,
     { mesh: V.mesh(key + 's', () => G3.wall(out(), 0, h)), color: o.side || o.color, gloss: o.gloss, glow: o.glow },
     ...(o.bottom ? [{ mesh: V.mesh(key + 'b', () => G3.face(out(), 0, false)), tex: o.bottom }] : [])]; };
 const speckle = (x, w, h, n, a) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${a})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
-const SIGN = 'Cinzel, "Trajan Pro", Georgia, serif', B = window.Build;
+const SIGN = window.Build.GOD, B = window.Build;
 
 // ---------- cards and chips ----------
 const suitPath = {}; for (const s of 'SHDC') suitPath[s] = [...document.getElementById(s).children].map((e) => e.cloneNode());
@@ -20,16 +20,21 @@ function suit(x, s, px, py, size) {
   for (const e of suitPath[s]) if (e.tagName === 'path') x.fill(new Path2D(e.getAttribute('d'))); else { x.beginPath(); x.arc(+e.getAttribute('cx'), +e.getAttribute('cy'), +e.getAttribute('r'), 0, TAU); x.fill(); }
   x.restore();
 }
+const goldFill = (x, y0, y1) => { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffe08a'); g.addColorStop(.5, '#e0a030'); g.addColorStop(1, '#b06f14'); return g; };
+const EMBLEM = { // drawn about 0,0, roughly 150 across
+  K(x) { x.beginPath(); x.moveTo(-70, 48); x.lineTo(-80, -40); x.lineTo(-42, -4); x.lineTo(0, -68); x.lineTo(42, -4); x.lineTo(80, -40); x.lineTo(70, 48); x.closePath(); x.fill(); x.stroke(); x.fillRect(-70, 54, 140, 16); x.strokeRect(-70, 54, 140, 16); for (const [a, b] of [[-80, -46], [0, -76], [80, -46]]) { x.beginPath(); x.arc(a, b, 10, 0, TAU); x.fill(); x.stroke(); } },
+  Q(x) { for (const q of [-1, 1]) for (let i = 0; i < 8; i++) { const a = PI2(.62 + i * .155) , r = 62; x.save(); x.translate(q * Math.cos(a) * r, Math.sin(a) * r); x.rotate(q * (a + .5)); x.beginPath(); x.ellipse(0, 0, 9, 25, 0, 0, TAU); x.fill(); x.stroke(); x.restore(); } },
+  J(x) { x.beginPath(); x.moveTo(0, -78); x.bezierCurveTo(28, -58, 56, -56, 66, -56); x.bezierCurveTo(68, 12, 44, 52, 0, 80); x.bezierCurveTo(-44, 52, -68, 12, -66, -56); x.bezierCurveTo(-56, -56, -28, -58, 0, -78); x.fill(); x.stroke(); x.save(); x.fillStyle = '#fffaf0'; x.beginPath(); B.BOLT.forEach(([a, b]) => x.lineTo(a * 95, -b * 95)); x.fill(); x.restore(); }
+}, PI2 = (t) => Math.PI * (t - .5 + .02);
 const cardFace = (c) => tex('card' + c, 256, 364, (x, w, h) => {
-  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8cfbd'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6);
-  x.fillStyle = 'HD'.includes(c[1]) ? '#d23a2e' : '#16292b'; const r = c[0] === 'T' ? '10' : c[0];
-  x.font = `900 112px ${SIGN}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillText(r, 18, 108, 120); suit(x, c[1], 24, 122, 62); suit(x, c[1], 88, 190, 152);
+  const red = 'HD'.includes(c[1]), ink = red ? '#cf1f38' : '#191530', r = c[0] === 'T' ? '10' : c[0]; x.fillStyle = '#fffdf7'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8b45f'; x.lineWidth = 3; x.strokeRect(9, 9, w - 18, h - 18);
+  x.fillStyle = ink; x.font = `700 118px ${SIGN}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillText(r, 20, 108, 124); suit(x, c[1], 25, 122, 60);
+  if (EMBLEM[c[0]]) { x.save(); x.translate(156, 268); x.scale(1.02, 1.02); x.fillStyle = goldFill(x, -80, 80); x.strokeStyle = ink; x.lineWidth = 5; x.lineJoin = 'round'; EMBLEM[c[0]](x); x.fillStyle = ink; suit(x, c[1], c[0] === 'K' ? -25 : -27, c[0] === 'K' ? 2 : c[0] === 'Q' ? -30 : 24, c[0] === 'J' ? 1 : c[0] === 'K' ? 48 : 56); x.restore(); }
+  else { if (c[0] === 'A') { x.strokeStyle = goldFill(x, 180, 350); x.lineWidth = 7; x.beginPath(); x.arc(160, 262, 82, 0, TAU); x.stroke(); x.fillStyle = ink; suit(x, c[1], 104, 206, 112); } else suit(x, c[1], 86, 190, 152); }
 });
 const cardBack = () => tex('cardback', 256, 364, (x, w, h) => {
-  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a1f9e'; x.fillRect(16, 16, w - 32, h - 32);
-  x.save(); x.beginPath(); x.rect(16, 16, w - 32, h - 32); x.clip(); x.strokeStyle = '#ffffff55'; x.lineWidth = 4;
-  for (let i = -h; i < w + h; i += 24) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.moveTo(i, 0); x.lineTo(i - h, h); x.stroke(); }
-  x.restore(); x.fillStyle = '#ffc247'; x.beginPath(); x.arc(w / 2, h / 2, 48, 0, TAU); x.fill(); x.fillStyle = '#7d2417'; x.font = `900 60px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('G', w / 2, h / 2 + 4);
+  x.fillStyle = '#fffdf7'; x.fillRect(0, 0, w, h); const g = x.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, 230); g.addColorStop(0, '#5a30d8'); g.addColorStop(1, '#24106e'); x.fillStyle = g; x.fillRect(14, 14, w - 28, h - 28); x.save(); x.beginPath(); x.rect(14, 14, w - 28, h - 28); x.clip(); x.strokeStyle = '#ffffff24'; x.lineWidth = 5; for (let i = 0; i < 32; i++) { x.beginPath(); x.moveTo(w / 2, h / 2); x.lineTo(w / 2 + Math.cos(i / 32 * TAU) * 260, h / 2 + Math.sin(i / 32 * TAU) * 260); x.stroke(); } x.restore();
+  x.strokeStyle = '#e8b54a'; x.lineWidth = 5; x.strokeRect(25, 25, w - 50, h - 50); x.lineWidth = 2; x.strokeRect(34, 34, w - 68, h - 68); x.fillStyle = '#24106e'; x.beginPath(); x.arc(w / 2, h / 2, 62, 0, TAU); x.fill(); x.lineWidth = 6; x.stroke(); x.save(); x.translate(w / 2, h / 2); x.fillStyle = goldFill(x, -50, 50); x.beginPath(); B.BOLT.forEach(([a, b]) => x.lineTo(a * 98, -b * 98)); x.fill(); x.restore();
 });
 const SHOE = { x: 3.1, y: .5, z: -3, rz: Math.PI, ry: .5, s: .8 };
 /* code '??' lies face down; turning it over is a half roll about its long side */
@@ -42,13 +47,11 @@ function card(key, code, pos, s, o = {}) {
   if (fresh && o.from !== false) onDeal(o.delay || 0);
 }
 const CHIPS = [[500, '#6a22c9'], [100, '#d9971c'], [50, '#2f58ff'], [10, '#d8334a'], [1, '#2f9a56']];
-const chipTop = (c) => tex('chip' + c, 128, 128, (x) => {
-  x.fillStyle = c; x.fillRect(0, 0, 128, 128); x.translate(64, 64); x.fillStyle = '#fff';
-  for (let i = 0; i < 6; i++) { x.rotate(TAU / 6); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 63, -.22, .22); x.fill(); }
-  x.fillStyle = c; x.beginPath(); x.arc(0, 0, 46, 0, TAU); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 34, 0, TAU); x.stroke();
+const chipTop = (c, v) => tex('chip' + c, 256, 256, (x) => {
+  x.fillStyle = c; x.fillRect(0, 0, 256, 256); x.translate(128, 128); x.fillStyle = '#fffdf7'; for (let i = 0; i < 8; i++) { x.rotate(TAU / 8); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 127, -.17, .17); x.fill(); } x.fillStyle = c; x.beginPath(); x.arc(0, 0, 97, 0, TAU); x.fill(); x.strokeStyle = '#f0c45c'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 88, 0, TAU); x.stroke(); for (let i = 0; i < 24; i++) { x.rotate(TAU / 24); x.fillStyle = '#ffffff50'; x.fillRect(74, -2, 9, 4); } x.fillStyle = '#fffdf7'; x.beginPath(); x.arc(0, 0, 66, 0, TAU); x.fill(); x.fillStyle = c; x.font = `700 ${v > 99 ? 58 : 72}px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(v, 0, 5, 112);
 });
-const chipSide = (c) => tex('side' + c, 256, 8, (x) => { x.fillStyle = c; x.fillRect(0, 0, 256, 8); x.fillStyle = '#fff'; for (let i = 0; i < 6; i++) x.fillRect(i * 256 / 6 + 10, 0, 18, 8); });
-const chipParts = (c) => [{ mesh: V.mesh('chipf', () => G3.face(circle(.26, 24), .065, true)), tex: chipTop(c), gloss: .25 }, { mesh: V.mesh('chipw', () => G3.lathe([[.26, 0], [.26, .065]], 24)), tex: chipSide(c), gloss: .2 }];
+const chipSide = (c) => tex('side' + c, 256, 16, (x) => { x.fillStyle = c; x.fillRect(0, 0, 256, 16); x.fillStyle = '#fffdf7'; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 9, 0, 14, 16); x.fillStyle = '#0003'; x.fillRect(0, 13, 256, 3); });
+const chipParts = (c, v) => [{ mesh: V.mesh('chipf', () => G3.face(circle(.245, 32), .065, true)), tex: chipTop(c, v || (CHIPS.find((q) => q[1] === c) || [1])[0]), gloss: .35 }, { mesh: V.mesh('chipw', () => B.lathe([[.25, 0], [.26, .008], [.26, .055], [.245, .065]], 32)), tex: chipSide(c), gloss: .3 }];
 function stack(key, amount, x, z, from) { // a bet as real chips, biggest first
   let left = amount, i = 0;
   for (const [v, c] of CHIPS) while (left >= v && i < 14) { left -= v; const k = key + '_' + i + '_' + v;
@@ -56,22 +59,20 @@ function stack(key, amount, x, z, from) { // a bet as real chips, biggest first
 }
 
 // ---------- room and tables ----------
+function x0(t) { V.put('floor', [{ mesh: flat('floor', circle(15, 48), 0), tex: t, gloss: .14, noShadow: true, alpha: .999 }], { y: -2.6 }); }
 function floor() { // the casino carpet, marble columns and candlelight around the table
   const t = tex('carpet', 1024, 1024, (x, w, h) => { x.fillStyle = '#571332'; x.fillRect(0, 0, w, h);
-    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) for (const [o, c] of [[0, '#7d1f3d'], [64, '#3b1a6b']]) { x.save(); x.translate(i * 128 + o, j * 128 + o); x.strokeStyle = '#c98f35'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 33, 0, TAU); x.stroke(); x.fillStyle = c; x.beginPath(); x.arc(0, 0, 27, 0, TAU); x.fill(); x.fillStyle = '#e0a63f'; for (let k = 0; k < 8; k++) { x.rotate(TAU / 8); x.beginPath(); x.ellipse(0, -15, 3.5, 9, 0, 0, TAU); x.fill(); } x.restore(); } speckle(x, w, h, 14000, .09); });
-  V.put('floor', [{ mesh: flat('floor', [[-24, -24], [24, -24], [24, 24], [-24, 24]], 0), tex: t, gloss: .22, noShadow: true }], { y: -2.6 });
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) for (const [o, c] of [[0, '#7d1f3d'], [64, '#3b1a6b']]) { x.save(); x.translate(i * 128 + o, j * 128 + o); x.strokeStyle = '#c98f35'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 33, 0, TAU); x.stroke(); x.fillStyle = c; x.beginPath(); x.arc(0, 0, 27, 0, TAU); x.fill(); x.fillStyle = '#e0a63f'; for (let k = 0; k < 8; k++) { x.rotate(TAU / 8); x.beginPath(); x.ellipse(0, -15, 3.5, 9, 0, 0, TAU); x.fill(); } x.restore(); } speckle(x, w, h, 14000, .09); x.globalCompositeOperation = 'destination-in'; const g = x.createRadialGradient(w / 2, h / 2, w * .24, w / 2, h / 2, w * .49); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  x0(t);
   const col = [{ mesh: V.mesh('colm', () => B.join([B.box(2, .5, 2, .06), {}], [B.lathe([[.74, .5], [.72, 9]], 40), {}])), tex: marble(), gloss: .6 }, { mesh: V.mesh('colg', () => B.join([B.lathe([[.95, .5], [1, .66], [.82, .8], [.76, .95]], 36), {}])), ...GOLD }];
   [[-8.6, -7], [8.6, -7], [-8.8, 1.5], [8.8, 1.5]].forEach(([x, z], i) => V.put('col' + i, col, { x, z, y: -2.6 }));
 }
 const GOLD = { color: '#f0b548', gloss: .84, metal: 1 };
 const marble = () => tex('marble', 512, 512, (x, w) => { x.fillStyle = '#efe8da'; x.fillRect(0, 0, w, w); for (let i = 0; i < 46; i++) { let a = Math.random() * w, b = Math.random() * w; x.strokeStyle = i % 3 ? '#b9a98c' : '#d9b56a'; x.globalAlpha = .1 + Math.random() * .24; x.lineWidth = 1 + Math.random() * 4; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += Math.random() * 70 - 20, b += Math.random() * 70 - 25); x.stroke(); } });
 function host(x, z, s, k) { // the dealer, in a toga and a gold laurel
-  const K = B.figure(V.mesh), skin = B.SKINS[[1, 3, 0, 4][k % 4]], old = k % 3 === 0, cloth = { color: '#f7f2e6', gloss: .2 };
-  V.put('host', [{ mesh: K.torso, ...cloth }, { mesh: K.hips, ...cloth }, { mesh: K.sash, ...GOLD }], { x, z, y: .55, s });
-  V.put('hosth', [{ mesh: K.head, color: skin, gloss: .35 }, { mesh: K.ears, color: skin }, { mesh: K.eyes, color: '#120e1c', gloss: .9 }, { mesh: K.smile, color: '#7a2a30' }, { mesh: K.hair, color: old ? '#f1ece2' : '#2a1a16', gloss: .3 }, { mesh: K.hats[4][0][0], ...GOLD }, ...(old ? [{ mesh: K.beard, color: '#f1ece2' }] : [])], { y: .78 }, { parent: 'host' });
-  for (const q of [-1, 1]) V.put('hosta' + q, [{ mesh: K.arm, color: skin }, { mesh: K.hand, color: skin }], { x: q * .235, y: .5, z: .02, rx: -1.0, rz: q * .16 }, { parent: 'host' });
+  const K = B.figure(V.mesh); B.pose(G3.model({ x, y: -1.05, z, rx: 0, ry: 0, rz: 0, s }), { look: [7, [1, 3, 0, 4][k % 4], 4, [0, 1, 0, 3][k % 4]], god: k + 1, arms: 'deal', t: 1.2, id: k }).forEach((q, i) => V.put('host' + i, [{ mesh: K[q[0]], color: q[2], gloss: q[3], metal: q[4], glow: q[5] }], {}, { mat: q[1] }));
 }
-const felt = (key, draw, a = '#1d9a60', b = '#0a4a2e') => tex(key, 1024, 1024, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 26000, .05); draw(x, w, h); });
+const felt = (key, draw, a = '#1d9a60', b = '#0a4a2e') => tex(key, 1024, 1024, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, h); x.save(); x.translate(w / 2, h / 2); x.fillStyle = '#ffffff08'; for (let i = 0; i < 24; i++) { x.rotate(TAU / 24); x.beginPath(); x.moveTo(0, 0); x.lineTo(-38, -800); x.lineTo(38, -800); x.fill(); } x.restore(); speckle(x, w, h, 26000, .045); draw(x, w, h); });
 function table(key, outline, top) {
   floor();
   V.put('felt', [{ mesh: flat(key + 'f', outline, 0), tex: top, gloss: 0 }], { y: -.02 });
@@ -80,7 +81,7 @@ function table(key, outline, top) {
   V.put('trim', [{ mesh: V.mesh(key + 'm', () => G3.sweep(outline.map(([a, b]) => [a * .915, b * .915]), .022, 6)), ...GOLD }], {});
   V.put('leg', [{ mesh: V.mesh('pedestal', () => G3.lathe([[1.7, -2.6], [1.5, -2.4], [.6, -2.1], [.5, -.8], [1, -.5]], 40)), tex: marble(), gloss: .6 }], {});
 }
-const arcText = (x, text, cx, cy, r, px) => { x.save(); x.font = `900 ${px}px ${SIGN}`; x.textAlign = 'center'; const total = x.measureText(text).width / r; let a = Math.PI / 2 + total / 2;
+const arcText = (x, text, cx, cy, r, px) => { x.save(); x.font = `700 ${px}px ${SIGN}`; x.textAlign = 'center'; const total = x.measureText(text).width / r; let a = Math.PI / 2 + total / 2;
   for (const ch of text) { const w = x.measureText(ch).width / r; a -= w / 2; x.save(); x.translate(cx + r * Math.cos(a), cy + r * Math.sin(a)); x.rotate(a - Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); a -= w / 2; } x.restore(); };
 const shoeBox = (K) => { SHOE.z = -3 * K; V.put('shoe', slab('shoe', 1, 1.3, .55, .1, { color: '#2b1820', gloss: .6 }), { x: 3.1, z: -3 * K, ry: .5 }); V.put('shoec', slab('shoec', .7, .12, .38, .04, { color: '#fffaf0' }), { x: 2.85, z: -3 * K + .55, ry: .5 }); };
 
@@ -88,10 +89,10 @@ const shoeBox = (K) => { SHOE.z = -3 * K; V.put('shoe', slab('shoe', 1, 1.3, .55
 const MATES = [[-2.85, .7], [-2.6, -1.25], [2.6, -1.25], [2.85, .7]];
 function blackjack(m, label) {
   const K = Math.max(1, Math.min(1.35, .9 / (V.size()[0] / V.size()[1] || 1))), out = []; for (let i = 0; i <= 8; i++) out.push([4 - i, -3.9]); for (let i = 1; i < 40; i++) { const a = Math.PI - i / 40 * Math.PI; out.push([4 * Math.cos(a), -1 + 4.6 * Math.sin(a)]); } out.splice(9, 0, [-4, -2.4]); out.push([4, -1], [4, -2.4]); for (const p of out) p[1] *= K;
-  V.camera({ pitch: K > 1.05 ? .86 : 1.0, fov: .62, at: [0, 0, 0], ext: 8, pts: [...(K > 1.05 ? [[0, 3.6, -4.9 * K]] : []), [-3.55, 0, -3.3 * K], [3.55, 0, -3.3 * K], [-3.55, 0, 1.6 * K], [3.55, 0, 1.6 * K], [0, 0, 3.55 * K], [0, .5, -3.75 * K]] });
+  V.camera({ pitch: K > 1.05 ? .78 : .92, fov: .62, at: [0, 0, 0], ext: 8, pts: [...(K > 1.05 ? [[0, 3.15, -4.7 * K]] : []), [-3.55, 0, -3.3 * K], [3.55, 0, -3.3 * K], [-3.55, 0, 1.6 * K], [3.55, 0, 1.6 * K], [0, 0, 3.55 * K], [0, .5, -3.75 * K]] });
   V.begin();
   table('bj' + K.toFixed(2), out, felt('felt-bj', (x) => { x.fillStyle = '#ffe3a6'; arcText(x, 'Blackjack pays 3 to 2', 512, 180, 420, 46); x.globalAlpha = .7; arcText(x, 'Dealer stands on 17', 512, 180, 490, 34); }));
-  shoeBox(K); if (K > 1.05) host(0, -4.45 * K, 2.5, 0);
+  shoeBox(K); if (K > 1.05) host(0, -4.6 * K, 2.35, 0);
   V.put('tray', slab('tray', 3, .7, .14, .08, { color: '#2b1820', gloss: .4 }), { z: -3.35 * K });
   CHIPS.forEach(([, c], i) => { for (let k = 0; k < 4; k++) V.put(`bank${i}_${k}`, chipParts(c), { x: -1.2 + i * .6, y: .14 + k * .066, z: -3.35 * K, ry: k + i }); });
   const nd = m.dealer.length;
@@ -125,7 +126,7 @@ function holdem(m, label) {
   for (let i = 0; i < 56; i++) { const a = i / 56 * TAU, c = Math.cos(a), s = Math.sin(a); out.push([(hx - r) * Math.sign(Math.round(c * 1e3)) + r * c, (hz - r) * Math.sign(Math.round(s * 1e3)) + r * s]); }
   V.camera({ pitch: 1.14, fov: .55, at: [0, 0, 0], ext: 7.5, pts: [[-hx - .1, 0, 0], [hx + .1, 0, 0], [0, 0, -hz - .7], [0, 0, hz + .7], [-hx, 0, -hz * .55], [hx, 0, hz * .55]] });
   V.begin();
-  table(wide ? 'hdw' : 'hd', out, felt('felt-hd' + wide, (x) => { x.fillStyle = '#ffe3a6'; x.globalAlpha = .35; x.textAlign = 'center'; x.font = `900 84px ${SIGN}`; x.save(); x.translate(512, 660); x.scale(hz / hx, 1); x.fillText('Godz', 0, 0); x.restore(); }, '#8f2447', '#3b0c20'));
+  table(wide ? 'hdw' : 'hd', out, felt('felt-hd' + wide, (x) => { x.fillStyle = '#ffe3a6'; x.globalAlpha = .35; x.textAlign = 'center'; x.font = `700 84px ${SIGN}`; x.save(); x.translate(512, 660); x.scale(hz / hx, 1); x.globalAlpha = .85; B.goldText(x, 'Godz', 0, 0, 92, 300); x.restore(); x.save(); x.globalAlpha = .6; x.translate(512, 512); x.strokeStyle = '#e8b54a'; x.lineWidth = 5; const n = 40, rx = 300, rz = 300; for (const q of [-26, 26]) { x.beginPath(); x.ellipse(0, 0, rx + q, rz + q, 0, 0, TAU); x.stroke(); } for (let i = 0; i < n; i++) { const a = i / n * TAU; x.save(); x.translate(Math.cos(a) * rx, Math.sin(a) * rz); x.rotate(a + Math.PI / 2); x.lineWidth = 4; x.beginPath(); [[-17, 15], [-17, -13], [13, -13], [13, 7], [-5, 7], [-5, -2], [4, -2]].forEach(([u, v]) => x.lineTo(u, v)); x.stroke(); x.restore(); } x.restore(); }, '#8f2447', '#3b0c20'));
   const deck = { x: wide ? 2.9 : 1.6, y: .1, z: wide ? -.9 : -1.6, rz: Math.PI, s: .6 };
   for (let i = 0; i < 6; i++) V.put('deck' + i, slab('card', 1, 1.42, .016, .09, { top: cardBack(), color: '#ffffff', side: '#e9e1cf' }), { x: deck.x, y: i * .017, z: deck.z, s: .6 });
   m.board.forEach((c, i) => card('b' + i, c, { x: (i - 2) * (wide ? .86 : .8), y: .2, z: 0, rx: .4 }, wide ? .84 : .8, { from: deck, delay: m.board.length === 3 ? i * 150 : 0 }));
@@ -196,7 +197,7 @@ const loaded = Promise.all([...document.querySelectorAll('symbol[id^=s]')].map((
 }))).then(() => { V.retexture('strip'); onArt(); });
 const stripTex = (i) => tex('strip' + i, 170, 170 * 24, (x, w) => {
   [...E.STRIPS[i]].forEach((s, j) => { const y = j * 170; const g = x.createLinearGradient(0, y, w, y); g.addColorStop(0, '#e8dfcb'); g.addColorStop(.3, '#fffaf0'); g.addColorStop(.7, '#fffaf0'); g.addColorStop(1, '#e8dfcb'); x.fillStyle = g; x.fillRect(0, y, w, 170);
-    if (art[s]) x.drawImage(art[s], 11, y + 11, 148, 148); if (s === 'W') { x.fillStyle = '#7d2417'; x.font = `900 38px ${SIGN}`; x.textAlign = 'center'; x.fillText('Wild', 85, y + 98); } });
+    if (art[s]) x.drawImage(art[s], 11, y + 11, 148, 148); if (s === 'W') { x.fillStyle = '#7d2417'; x.font = `700 38px ${SIGN}`; x.textAlign = 'center'; x.fillText('Wild', 85, y + 98); } });
 });
 const reelMesh = () => V.mesh('reel', () => { const n = 96, v = [], ix = [];
   for (let k = 0; k <= n; k++) { const t = k / n, phi = -(t * 24 - .5) * D, s = Math.sin(phi), c = Math.cos(phi); for (const u of [0, 1]) v.push(u - .5, RAD * s, RAD * c, 0, s, c, u, t); }
@@ -204,20 +205,21 @@ const reelMesh = () => V.mesh('reel', () => { const n = 96, v = [], ix = [];
 const stopFor = (i, col) => { const s = E.STRIPS[i]; for (let k = 0; k < 24; k++) if (col.every((c, r) => s[(k + r) % 24] === c)) return k; return 0; };
 const angle = (stop) => -(stop + 1) * D;
 function slots(grid) {
-  V.camera({ pitch: .06, fov: .42, at: [0, 0, RAD], ext: 8, pts: [[-3.55, 2.45, RAD], [3.55, 2.45, RAD], [-3.55, -2.6, RAD + .6], [3.55, -2.6, RAD + .6]] });
+  V.camera({ pitch: .06, fov: .42, at: [0, 0, RAD], ext: 8, pts: [[-4.4, 3.95, RAD], [4.4, 3.95, RAD], [-4.4, -2.75, RAD + .6], [4.4, -2.75, RAD + .6]] });
   V.begin();
   const red = '#4a24c0', dk = '#3a1a22', gold = '#f0b548';
-  V.put('wall', [{ mesh: V.mesh('wall', () => G3.face([[-14, -14], [14, -14], [14, 14], [-14, 14]], 0, true)), color: '#2a1470', gloss: .2 }], { rx: Math.PI / 2, z: -1.5 });
+  V.put('stand', [{ mesh: V.mesh('stand', () => B.join([B.box(7.6, 3.4, 2.6, .12), { y: -6.05, z: -.1 }])), tex: marble(), gloss: .6 }, { mesh: V.mesh('standg', () => B.join([B.box(7.9, .16, 2.9, .05), { y: -2.78, z: -.1 }])), ...GOLD }], { z: RAD - 1 });
+  V.put('temple', [{ mesh: V.mesh('ped', () => B.join([B.plate([[-3.55, 0], [3.55, 0], [0, 1.25]], .55), { y: 2.42 }])), color: '#2c1590', gloss: .7 }, { mesh: V.mesh('pedg', () => B.join([B.tube([[-3.6, 2.42, .3], [3.6, 2.42, .3], [0, 3.72, .3]], .085, true, 10), {}], [B.star(.42, .2, 12, .1), { y: 2.9, z: .34 }], [B.ball(.17, 24, 14), { y: 2.9, z: .38 }], ...[-1, 0, 1].map((q) => [B.ball(.15, 18, 12), { x: q * 3.6, y: q ? 2.5 : 3.8, z: .2 }]))), ...GOLD }, { mesh: V.mesh('pcol', () => B.join(...[-1, 1].map((q) => [B.smooth(B.bend(B.lathe([[.3, 0], [.27, 4.1]], 60), (a, b, c) => { const k = 1 - .09 * Math.abs(Math.sin(Math.atan2(c, a) * 7)); return [a * k, b, c * k]; })), { x: q * 3.42, y: -2.1, z: .1 }]))), tex: marble(), gloss: .5 }, { mesh: V.mesh('pcap', () => B.join(...[-1, 1].flatMap((q) => [[B.box(.78, .2, .78, .04), { x: q * 3.42, y: 2.05, z: .1 }], [B.box(.78, .22, .78, .04), { x: q * 3.42, y: -2.3, z: .1 }]]))), ...GOLD }], { z: RAD - .1 });
   for (let i = 0; i < 5; i++) { if (grid && !reels.busy) reels.a[i] = angle(stopFor(i, grid[i])); V.put('reel' + i, [{ mesh: reelMesh(), tex: stripTex(i), gloss: .12, noShadow: true, clip: 1.75 }], { x: (i - 2) * 1.07, rx: reels.a[i] }, { ms: 1 }); V.node('reel' + i).pose.rx = reels.a[i]; }
   const z = RAD + .08;
   const bar = (key, w, h, x, y, color, depth = .5, gl = .5) => V.put(key, slab(key.replace(/\d+$/, ''), w, depth, h, .12, { color, gloss: gl }), { x, y: y - h / 2, z: z - .1 });
   bar('top', 6.3, .72, 0, 2.0, red); bar('bot', 6.3, .72, 0, -2.0, red); bar('sidel', .4, 3.3, -2.92, 0, red); bar('sider', .4, 3.3, 2.92, 0, red);
-  bar('sill', 6.6, .22, 0, -2.45, gold, .9, .8);
+  bar('sill', 7.7, .22, 0, -2.45, gold, .9, .8);
   for (let i = 0; i < 4; i++) bar('sep' + i, .05, 3.3, (i - 1.5) * 1.07, 0, gold, .12, .9);
   let b = 0; const bulb = (x, y) => { const k = b++; V.put('bulb' + k, [{ mesh: V.mesh('bulb', () => G3.sphere(.085, 10, 8)), color: '#ffe9a8', glow: () => reels.party ? (Math.floor(performance.now() / 140 + k) % 2 ? 1 : .1) : .75, noShadow: true }], { x, y, z: z + .2 }); };
   for (let i = 0; i <= 14; i++) { bulb(-3 + i * 6 / 14, 2.0); bulb(-3 + i * 6 / 14, -2.0); } for (let i = 1; i < 8; i++) { bulb(-2.92, -1.65 + i * .41); bulb(2.92, -1.65 + i * .41); }
-  V.put('stem', slab('stem', .14, .14, 1.9, .06, { color: '#cfd8da', gloss: 1 }), { x: 3.33, y: -.9, z: z - .2 });
-  V.put('grip', [{ mesh: V.mesh('grip', () => G3.sphere(.27)), color: '#d23a2e', gloss: 1 }], { x: 3.33, y: reels.busy ? -.2 : 1.12, z: z - .2 }, { ms: 250 });
+  V.put('stem', slab('stem', .14, .14, 1.9, .06, { color: '#cfd8da', gloss: 1 }), { x: 3.98, y: -.9, z: z + .1 });
+  V.put('grip', [{ mesh: V.mesh('grip', () => G3.sphere(.27)), color: '#d23a2e', gloss: 1 }], { x: 3.98, y: reels.busy ? -.2 : 1.12, z: z + .1 }, { ms: 250 });
   reels.lines.forEach((l, q) => { for (let i = 0; i < l.n - 1; i++) { const p = (k) => [(k - 2) * 1.07, (1 - E.LINES[l.line][k]) * 1.04], [x0, y0] = p(i), [x1, y1] = p(i + 1);
     V.put(`win${q}_${i}`, slab('wl' + Math.abs(y1 - y0).toFixed(2), Math.hypot(x1 - x0, y1 - y0), .07, .07, .03, { color: '#ff3b4e', glow: 1.2 }), { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: z + .25, rz: Math.atan2(y1 - y0, x1 - x0) }, { ms: 1 }); } });
   V.end();
@@ -276,20 +278,20 @@ const crapsFelt = () => tex('crapsfelt', 1024, 560, (x, w, h) => {
   const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, '#2c56d0'); g.addColorStop(1, '#101f62'); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 18000, .05);
   const px = (a) => (a + 4.2) / 8.4 * w, pz = (b) => (b + 2.3) / 4.6 * h;
   x.strokeStyle = '#e8f6f4'; x.lineWidth = 3; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const box = (x0, z0, x1, z1, text, size = 26, color = '#e8f6f4') => { x.strokeRect(px(x0), pz(z0), px(x1) - px(x0), pz(z1) - pz(z0)); x.fillStyle = color; x.font = `900 ${size}px ${SIGN}`; x.fillText(text, px((x0 + x1) / 2), pz((z0 + z1) / 2), px(x1) - px(x0) - 8); };
+  const box = (x0, z0, x1, z1, text, size = 26, color = '#e8f6f4') => { x.strokeRect(px(x0), pz(z0), px(x1) - px(x0), pz(z1) - pz(z0)); x.fillStyle = color; x.font = `700 ${size}px ${SIGN}`; x.fillText(text, px((x0 + x1) / 2), pz((z0 + z1) / 2), px(x1) - px(x0) - 8); };
   NUM.forEach((n) => box(nx(n) - .45, -1.55, nx(n) + .45, -.68, String(n), 46, '#ffc247'));
   box(-2.7, -.6, 2.7, -.04, 'Come', 40, '#ff9a86'); box(-3.75, -.75, -2.8, .1, 'Don’t come', 19);
   box(-2.7, .06, 2.7, .66, 'Field  2  3  4  9  10  11  12', 30, '#ffc247'); box(-2.7, .75, 2.7, 1.17, 'Don’t pass', 26); box(-3.1, 1.27, 3.1, 1.82, 'Pass line', 38);
-  box(2.82, -1.6, 3.8, -.25, '', 20); x.font = `900 20px ${SIGN}`; x.fillText('Seven', px(3.0), pz(-1.35)); x.fillText('Yo 11', px(3.0), pz(-.9)); x.fillText('Craps', px(3.0), pz(-.45)); box(2.82, -.2, 3.8, .66, '', 20);
+  box(2.82, -1.6, 3.8, -.25, '', 20); x.font = `700 20px ${SIGN}`; x.fillText('Seven', px(3.0), pz(-1.35)); x.fillText('Yo 11', px(3.0), pz(-.9)); x.fillText('Craps', px(3.0), pz(-.45)); box(2.82, -.2, 3.8, .66, '', 20);
 });
 let throwing = false;
 function craps(m) {
-  V.camera({ pitch: 1, fov: .48, at: [0, 0, 0], ext: 6, pts: [[-4.25, .2, -2.35], [4.25, .2, -2.35], [-4.25, 0, 2.35], [4.25, 0, 2.35]] });
+  V.camera({ pitch: .9, fov: .48, at: [0, 0, 0], ext: 6, pts: [[-4.25, .2, -2.35], [4.25, .2, -2.35], [-4.25, 0, 2.35], [4.25, 0, 2.35]] });
   V.begin();
   table('craps', G3.roundRect(8.4, 4.6, 1.3, 8), crapsFelt());
   for (const [k, v] of Object.entries(m.bets)) { const [x, z] = spotAt(k); stack('cb' + k, v, x, z, { x, y: .9, z: 1.9 }); }
   const on = m.point > 0;
-  V.put('puck' + (on ? 'on' : 'off'), [{ mesh: V.mesh('puckf', () => G3.face(circle(.24, 28), .08, true)), tex: tex('puck' + on, 128, 128, (x) => { x.fillStyle = on ? '#fffaf0' : '#1b2b2d'; x.fillRect(0, 0, 128, 128); x.fillStyle = on ? '#16292b' : '#fffaf0'; x.font = `900 52px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(on ? 'On' : 'Off', 64, 68); }), gloss: .3 },
+  V.put('puck' + (on ? 'on' : 'off'), [{ mesh: V.mesh('puckf', () => G3.face(circle(.24, 28), .08, true)), tex: tex('puck' + on, 128, 128, (x) => { x.fillStyle = on ? '#fffaf0' : '#1b2b2d'; x.fillRect(0, 0, 128, 128); x.fillStyle = on ? '#16292b' : '#fffaf0'; x.font = `700 52px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(on ? 'On' : 'Off', 64, 68); }), gloss: .3 },
     { mesh: V.mesh('puckw', () => G3.lathe([[.24, 0], [.24, .08]], 28)), color: on ? '#fffaf0' : '#1b2b2d' }], on ? { x: nx(m.point), z: -1.72 } : { x: -3.4, z: -1.2 });
   const busy = throwing && V.has('d0') && m.phase === 'roll';
   [0, 1].forEach((k) => V.put('d' + k, dieParts(), busy ? V.node('d' + k).to : rest3(k, m.dice[k]), { ms: 1 }));
@@ -328,6 +330,7 @@ function lobby() {
 }
 const pips = (n) => tex('pips' + n, 128, 128, (x) => { x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d23a2e'; for (const [a, b] of { 3: [[32, 32], [64, 64], [96, 96]], 5: [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]] }[n]) { x.beginPath(); x.arc(a, b, 12, 0, TAU); x.fill(); } });
 
-document.fonts?.ready.then(() => { for (const p of ['card', 'felt', 'wheelface', 'strip', 'crapsfelt', 'puck']) V.retexture(p); onArt(); });
-return { craps, throwDice, blackjack, holdem, wheel, roll, rest, slots, reelSpin, reelLand, reelWins, reelStop, lobby, loaded, repaint: (f) => { onArt = f; } };
+Promise.all(['Hall Godz', 'Hall Arcade'].map((f) => document.fonts.load(`700 40px "${f}"`))).catch(() => {}).then(() => { for (const p of ['chip', 'card', 'felt', 'wheelface', 'strip', 'crapsfelt', 'puck']) V.retexture(p); onArt(); });
+const look = (game) => V.style({ room: 'casino', turn: game === 'slots' ? -1.2 : 0, lod: game === 'slots' ? 1.6 : 2.4, back: game === 'slots' ? .7 : .8, envA: '#7a3cff', envB: '#ffb45a', amb: '#5c5668', bloom: .7, expo: 1.06, vig: .8, lo: [.18, .04, .22], hi: [.28, .16, 0], aoR: .6, aoK: 1.2 });
+return { look, craps, throwDice, blackjack, holdem, wheel, roll, rest, slots, reelSpin, reelLand, reelWins, reelStop, lobby, loaded, repaint: (f) => { onArt = f; } };
 };

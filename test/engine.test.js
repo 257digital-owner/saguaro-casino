@@ -59,8 +59,8 @@ const r = E.slotsReturn(); assert(r.total > 0.94 && r.total < 0.96, 'slots retur
   link[0].recv({ t: 'score', game: 'hoops', score: 10 }); assert(!last(0, 'result')); // never started
   link[0].recv({ t: 'play', game: 'hoops' }); link[0].recv({ t: 'score', game: 'hoops', score: 99999 }); assert(!last(0, 'result')); assert.equal(last(0, 'error').msg.slice(0, 10), 'That score');
   link[0].recv({ t: 'play', game: 'hoops' }); link[0].recv({ t: 'score', game: 'hoops', score: 12 }); assert.equal(last(0, 'result').won, 11); assert.equal(last(0, 'result').place, 1);
-  link[0].recv({ t: 'prize', h: 7 }); assert.deepEqual(last(0, 'me')?.owned ?? [0], [0]); link[0].recv({ t: 'look', l: [3, 2, 7] }); assert.deepEqual(last(0, 'me').look, [3, 2, 0]);
-  const p = [...hs.players.values()][0]; p.tickets = 100; link[0].recv({ t: 'prize', h: 1 }); assert.equal(p.tickets, 40); assert.deepEqual(last(0, 'me').look, [3, 2, 1]);
+  link[0].recv({ t: 'prize', h: 7 }); assert.deepEqual(last(0, 'me')?.owned ?? [0], [0]); link[0].recv({ t: 'look', l: [3, 2, 7, 5] }); assert.deepEqual(last(0, 'me').look, [3, 2, 0, 5]);
+  const p = [...hs.players.values()][0]; p.tickets = 100; link[0].recv({ t: 'prize', h: 1 }); assert.equal(p.tickets, 40); assert.deepEqual(last(0, 'me').look, [3, 2, 1, 5]);
   const chips = p.chips; assert.equal(chips, 2000); // tickets never touch chips
   const again = new E.House(), out = []; again.connect((m) => out.push(m)).recv({ t: 'hello', pass: last(0, 'me').pass }); assert.equal(out[0].tickets, 40); assert.deepEqual(out[0].owned, [0, 1]); // comes back after a restart
   link[0].close(); hs.crowdTick(); assert.deepEqual(last(1, 'crowd').off, [no(0)]);

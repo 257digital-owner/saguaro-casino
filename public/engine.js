@@ -716,7 +716,7 @@
     claw: { name: 'Lucky Claw', rate: 40, start: 300, per: 10, cap: 90 }
   };
   const HATS = [['None', 0], ['Ball cap', 60], ['Headphones', 120], ['Party cone', 180], ['Laurel wreath', 300], ['Top hat', 450], ['Winged helm', 700], ['Gold crown', 1200]];
-  const LOOKS = { c: 8, k: 6 }, HALL = { x: 23.5, z0: -19.5, z1: 15.5 };
+  const LOOKS = { c: 8, k: 6, h: 8 }, HALL = { x: 23.5, z0: -19.5, z1: 15.5 };
   const ticketsFor = (game, score) => (score > 0 ? Math.min(ARCADE[game].cap, 1 + Math.floor(score / ARCADE[game].per)) : 0);
 
   // ---------- the house: people, tables, messages ----------
@@ -749,7 +749,7 @@
       let p = pass && this.players.get(pass.id);
       if (!p) {
         p = { id: pass ? pass.id : randomId(10), name: '', chips: pass ? Math.max(0, whole(pass.chips) || 0) : START_CHIPS, table: null, send: null, no: ++this.count, at: null, run: null };
-        p.tickets = Math.max(0, whole(pass?.k) || 0); p.owned = [0, ...(Array.isArray(pass?.w) ? pass.w : []).filter((h) => h > 0 && HATS[h])]; p.look = [rnd(LOOKS.c), rnd(LOOKS.k), 0]; if (Array.isArray(pass?.l)) this.dress(p, pass.l);
+        p.tickets = Math.max(0, whole(pass?.k) || 0); p.owned = [0, ...(Array.isArray(pass?.w) ? pass.w : []).filter((h) => h > 0 && HATS[h])]; p.look = [rnd(LOOKS.c), rnd(LOOKS.k), 0, rnd(LOOKS.h)]; if (Array.isArray(pass?.l)) this.dress(p, pass.l);
         p.name = (pass && this.cleanName(pass.name)) || 'Guest ' + (100 + rnd(900)); p.err = (msg) => p.send?.({ t: 'error', msg });
         this.players.set(p.id, p);
       }
@@ -806,7 +806,7 @@
       }
       if (m.t === 'act' && p.table) p.table.act(p, m);
     }
-    dress(p, l) { const [c, k, h] = l.map(whole); if (c >= 0 && c < LOOKS.c && k >= 0 && k < LOOKS.k) p.look = [c, k, p.owned.includes(h) ? h : 0]; }
+    dress(p, l) { const [c, k, h, s] = l.map(whole); if (c >= 0 && c < LOOKS.c && k >= 0 && k < LOOKS.k) p.look = [c, k, p.owned.includes(h) ? h : 0, s >= 0 && s < LOOKS.h ? s : p.look[3]]; }
     inHall() { return [...this.players.values()].filter((p) => p.send && p.at); }
     crowdTick() { // tell everyone walking around who moved, who arrived and who left
       const all = this.inHall(), here = new Set(all.map((p) => p.no)), gone = [...(this.lastHall || [])].filter((n) => !here.has(n)); this.lastHall = here;

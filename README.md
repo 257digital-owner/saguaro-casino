@@ -29,6 +29,7 @@ Copy `addons` into the project (Godot 4.2 or later) and drag `addons/godz_casino
 | `public/gl.js` | 3D renderer: shadows, reflections, glow, automatic quality |
 | `public/build.js` | Shapes, characters, cabinet artwork |
 | `public/world.js` | The hall: layout, lighting, walking, other players |
+| `public/fonts` | Sign and text fonts, with their licenses |
 | `public/arcade.js` | The six arcade games |
 | `public/scenes.js` | The casino tables in 3D |
 | `godot/addons/godz_casino` | Godot client (`casino_client.gd`) and screens (`casino.gd`) |

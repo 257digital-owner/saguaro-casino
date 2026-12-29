@@ -39,7 +39,7 @@ function liveUrl(req) {
   const secure = String(req.headers['x-forwarded-proto'] || '').startsWith('https');
   return process.env.RENDER_EXTERNAL_URL || (secure ? 'https://' : 'http://') + host;
 }
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff': 'font/woff' };
 
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
