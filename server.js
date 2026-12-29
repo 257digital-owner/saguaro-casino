@@ -1,4 +1,4 @@
-// The Godz Casino server: web page, live tables over WebSocket, and the Godot add-on download.
+// Ben's Arcade & Godz Casino server: web page, live tables over WebSocket, and the Godot add-on download.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const { House } = require('./public/engine.js'), ws = require('./ws.js');
@@ -17,7 +17,7 @@ const read = (s) => {
   try { return JSON.parse(Buffer.from(b, 'base64url').toString()); } catch { return null; }
 };
 const house = new House({ sign, read, pace: +process.env.PACE || 1 });
-setInterval(() => house.tick(), 2500);
+setInterval(() => house.tick(), 2500); setInterval(() => house.crowdTick(), 125);
 
 function zip(files) { // [{name, data}] to a standard .zip
   const out = [], dir = []; let at = 0;
@@ -68,5 +68,5 @@ server.on('upgrade', (req, socket, head) => {
   live++;
   link = house.connect((m) => conn.send(JSON.stringify(m)), () => conn.close());
 });
-server.listen(PORT, '0.0.0.0', () => console.log('The Godz Casino is open on port ' + PORT));
+server.listen(PORT, '0.0.0.0', () => console.log("Ben's Arcade & Godz Casino is open on port " + PORT));
 process.on('SIGTERM', () => { server.close(); setTimeout(() => process.exit(0), 500); });

@@ -13,17 +13,17 @@ signal round_finished(game: String, net: int)
 @export var font_size: int = 18
 
 const Art := preload("res://addons/godz_casino/art.gd")
-const DEEP := Color("07383d")
-const FELT := Color("0c5a60")
-const RAIL := Color("052a2e")
-const TEAL := Color("2b8086")
-const CORAL := Color("ff7a63")
-const SUN := Color("ffc247")
+const DEEP := Color("150e33")
+const FELT := Color("2a1766")
+const RAIL := Color("0d0a1f")
+const TEAL := Color("4636a8")
+const CORAL := Color("ff4f7b")
+const SUN := Color("ffc94d")
 const CREAM := Color("fffaf0")
-const INK := Color("16292b")
-const SOFT := Color("bfe0dd")
-const RED := Color("d23a2e")
-const NIGHT := Color("1b2b2d")
+const INK := Color("1a1430")
+const SOFT := Color("cdc4f0")
+const RED := Color("d8283c")
+const NIGHT := Color("17141f")
 const GREEN := Color("23804f")
 const TITLES := {"blackjack": "Blackjack", "roulette": "Roulette", "craps": "Craps", "slots": "Slots", "holdem": "Hold'em"}
 const REDS: Array[int] = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
@@ -123,7 +123,7 @@ func _build_frame() -> void:
 	_leave = _button("Leave", TEAL, Color.WHITE, func() -> void: client.leave())
 	_leave.size_flags_horizontal = Control.SIZE_FILL
 	row.add_child(_leave)
-	_title = _label("The Godz", 1.35)
+	_title = _label("Godz Casino", 1.35)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_title.clip_text = true
@@ -296,7 +296,7 @@ func _on_lobby(m: Dictionary) -> void:
 	_painted = ""
 	_deadline = 0
 	_leave.visible = false
-	_title.text = "The Godz"
+	_title.text = "Godz Casino"
 	_code.text = "%d online" % _num(m.get("online"))
 	_chips.text = _money(client.chips) + " chips"
 	_clear(_body)
@@ -611,7 +611,7 @@ func _build_roulette() -> void:
 	for line: Array in outside:
 		var row := _row(board, 3)
 		for item: Array in line:
-			var color := RED if item[0] == "red" else (NIGHT if item[0] == "black" else Color("0a474d"))
+			var color := RED if item[0] == "red" else (NIGHT if item[0] == "black" else Color("241654"))
 			_spot(row, item[0], item[1], color)
 
 
@@ -791,7 +791,7 @@ func _build_craps() -> void:
 	var board := VBoxContainer.new()
 	board.add_theme_constant_override("separation", 3)
 	_body.add_child(board)
-	var felt := Color("0a474d")
+	var felt := Color("241654")
 	var numbers := _row(board, 3)
 	for n: int in [4, 5, 6, 8, 9, 10]:
 		_craps_spot(numbers, "p%d" % n, str(n), felt)
@@ -966,7 +966,7 @@ class ReelView extends Control:
 func _build_slots() -> void:
 	_reels = []
 	_pot = _label("", 1.9, SUN)
-	_body.add_child(_label("Jackpot for five cacti", 1.0, SOFT))
+	_body.add_child(_label("Jackpot for five bolts", 1.0, SOFT))
 	_body.add_child(_pot)
 	var cabinet := _panel(CORAL, 14, 20)
 	cabinet.size_flags_horizontal = Control.SIZE_EXPAND_FILL

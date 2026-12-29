@@ -1,4 +1,6 @@
-# The Godz Casino for Godot
+# Ben's Arcade & Godz Casino for Godot
+
+This add-on plays the casino tables. The walk-around hall and arcade are in the web version.
 
 Needs Godot 4.2 or later.
 

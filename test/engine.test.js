@@ -49,6 +49,23 @@ for (const k of E.SPOTS) { let t = 0; for (let n = 0; n < 37; n++) t += E.roulet
 const r = E.slotsReturn(); assert(r.total > 0.94 && r.total < 0.96, 'slots return ' + r.total);
 { let inn = 0, out = 0; const n = 400000; for (let i = 0; i < n; i++) { inn += 10; out += E.scoreGrid(E.spinReels()).wins.reduce((a, w) => a + w.pay, 0); } console.log('slots exact', r.total.toFixed(4), 'line-only simulated', (out / inn).toFixed(3), 'vs', r.line.toFixed(3)); }
 
+// The hall and the arcade: presence, scores that must be possible, prizes that must be paid for
+{
+  const hs = new E.House(), got = [[], []], link = [0, 1].map((i) => hs.connect((m) => got[i].push(m))); link[0].recv({ t: 'hello', name: 'Ann' }); link[1].recv({ t: 'hello', name: 'Bo' });
+  const last = (i, t) => got[i].filter((m) => m.t === t).pop(), no = (i) => last(i, 'welcome').no;
+  link[0].recv({ t: 'walk', x: 1, z: 2, r: 0 }); link[1].recv({ t: 'walk', x: 900, z: 'x', r: 0 }); link[1].recv({ t: 'walk', x: 900, z: 3, r: 1 }); hs.crowdTick();
+  assert.equal(last(0, 'crowd').on[0].name, 'Bo'); assert.equal(last(0, 'crowd').on[0].a[0], E.HALL.x); assert.deepEqual(last(1, 'crowd').on[0].a, [1, 2, 0]);
+  link[0].recv({ t: 'say', k: 0 }); assert.equal(last(1, 'say').no, no(0));
+  link[0].recv({ t: 'score', game: 'hoops', score: 10 }); assert(!last(0, 'result')); // never started
+  link[0].recv({ t: 'play', game: 'hoops' }); link[0].recv({ t: 'score', game: 'hoops', score: 99999 }); assert(!last(0, 'result')); assert.equal(last(0, 'error').msg.slice(0, 10), 'That score');
+  link[0].recv({ t: 'play', game: 'hoops' }); link[0].recv({ t: 'score', game: 'hoops', score: 12 }); assert.equal(last(0, 'result').won, 11); assert.equal(last(0, 'result').place, 1);
+  link[0].recv({ t: 'prize', h: 7 }); assert.deepEqual(last(0, 'me')?.owned ?? [0], [0]); link[0].recv({ t: 'look', l: [3, 2, 7] }); assert.deepEqual(last(0, 'me').look, [3, 2, 0]);
+  const p = [...hs.players.values()][0]; p.tickets = 100; link[0].recv({ t: 'prize', h: 1 }); assert.equal(p.tickets, 40); assert.deepEqual(last(0, 'me').look, [3, 2, 1]);
+  const chips = p.chips; assert.equal(chips, 2000); // tickets never touch chips
+  const again = new E.House(), out = []; again.connect((m) => out.push(m)).recv({ t: 'hello', pass: last(0, 'me').pass }); assert.equal(out[0].tickets, 40); assert.deepEqual(out[0].owned, [0, 1]); // comes back after a restart
+  link[0].close(); hs.crowdTick(); assert.deepEqual(last(1, 'crowd').off, [no(0)]);
+}
+
 // Random players hammer every game, coming and going. Chips must never appear or vanish, and nothing may throw.
 process.on('uncaughtException', (e) => { console.error(e); process.exit(1); });
 const house = new E.House({ pace: 0.002, grace: 20 }), R = (n) => Math.floor(Math.random() * n), pick = (a) => a[R(a.length)];
@@ -79,8 +96,10 @@ H.finish = function () {
 };
 const stop = realNow() + 12000;
 (function step() {
+  house.crowdTick();
   for (const c of clients) {
     const s = c.s, say = (m) => c.link.recv(m), d = R(100);
+    if (d > 70) say(pick([{ t: 'walk', x: R(40) - 20, z: R(30) - 15, r: 1 }, { t: 'play', game: pick(Object.keys(E.ARCADE)) }, { t: 'score', game: 'claw', score: R(300) }, { t: 'prize', h: R(9) }, { t: 'look', l: [R(9), R(9), R(9)] }, { t: 'say', k: R(9) }]));
     if (d < 1) { c.link.close(); open(c); continue; }
     if (d < 3) { say({ t: 'leave' }); c.s = null; continue; }
     if (!s || d < 5) { say({ t: 'join', game: pick(['blackjack', 'roulette', 'craps', 'slots', 'holdem', 'holdem']), private: d === 4 }); continue; }

@@ -11,7 +11,7 @@ const slab = (key, w, d, h, r, o = {}) => { const out = () => G3.roundRect(w, d,
     { mesh: V.mesh(key + 's', () => G3.wall(out(), 0, h)), color: o.side || o.color, gloss: o.gloss, glow: o.glow },
     ...(o.bottom ? [{ mesh: V.mesh(key + 'b', () => G3.face(out(), 0, false)), tex: o.bottom }] : [])]; };
 const speckle = (x, w, h, n, a) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${a})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
-const SIGN = 'Shrikhand, "Cooper Black", Georgia, serif';
+const SIGN = 'Cinzel, "Trajan Pro", Georgia, serif', B = window.Build;
 
 // ---------- cards and chips ----------
 const suitPath = {}; for (const s of 'SHDC') suitPath[s] = [...document.getElementById(s).children].map((e) => e.cloneNode());
@@ -23,25 +23,25 @@ function suit(x, s, px, py, size) {
 const cardFace = (c) => tex('card' + c, 256, 364, (x, w, h) => {
   x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8cfbd'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6);
   x.fillStyle = 'HD'.includes(c[1]) ? '#d23a2e' : '#16292b'; const r = c[0] === 'T' ? '10' : c[0];
-  x.font = `112px ${SIGN}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillText(r, 18, 108, 120); suit(x, c[1], 24, 122, 62); suit(x, c[1], 88, 190, 152);
+  x.font = `900 112px ${SIGN}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillText(r, 18, 108, 120); suit(x, c[1], 24, 122, 62); suit(x, c[1], 88, 190, 152);
 });
 const cardBack = () => tex('cardback', 256, 364, (x, w, h) => {
-  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c94835'; x.fillRect(16, 16, w - 32, h - 32);
+  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a1f9e'; x.fillRect(16, 16, w - 32, h - 32);
   x.save(); x.beginPath(); x.rect(16, 16, w - 32, h - 32); x.clip(); x.strokeStyle = '#ffffff55'; x.lineWidth = 4;
   for (let i = -h; i < w + h; i += 24) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.moveTo(i, 0); x.lineTo(i - h, h); x.stroke(); }
-  x.restore(); x.fillStyle = '#ffc247'; x.beginPath(); x.arc(w / 2, h / 2, 48, 0, TAU); x.fill(); x.fillStyle = '#7d2417'; x.font = `60px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('G', w / 2, h / 2 + 4);
+  x.restore(); x.fillStyle = '#ffc247'; x.beginPath(); x.arc(w / 2, h / 2, 48, 0, TAU); x.fill(); x.fillStyle = '#7d2417'; x.font = `900 60px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('G', w / 2, h / 2 + 4);
 });
 const SHOE = { x: 3.1, y: .5, z: -3, rz: Math.PI, ry: .5, s: .8 };
 /* code '??' lies face down; turning it over is a half roll about its long side */
 function card(key, code, pos, s, o = {}) {
   const down = code === '??', fresh = !V.has(key);
-  const parts = slab('card', 1, 1.42, .016, .09, { top: down ? cardBack() : cardFace(code), color: '#ffffff', side: '#e9e1cf', bottom: cardBack(), gloss: .1 });
+  const parts = slab('card', 1, 1.42, .016, .09, { top: down ? cardBack() : cardFace(code), color: '#d2d0cc', side: '#b9b1a0', bottom: cardBack(), gloss: .02 });
   if (down) parts[0].tex = cardFace('AS');
   const to = { ...pos, s, rz: (pos.rz || 0) + (down ? Math.PI : 0), y: pos.y + (down ? .016 * s : 0) };
   V.put(key, parts, to, fresh && o.from !== false ? { from: o.from || SHOE, ms: 430, delay: o.delay || 0, arc: .8 } : { ms: 420, arc: .5 });
   if (fresh && o.from !== false) onDeal(o.delay || 0);
 }
-const CHIPS = [[500, '#3a2230'], [100, '#e09a10'], [50, '#1d8a93'], [10, '#ff7a63'], [1, '#3f8f58']];
+const CHIPS = [[500, '#6a22c9'], [100, '#d9971c'], [50, '#2f58ff'], [10, '#d8334a'], [1, '#2f9a56']];
 const chipTop = (c) => tex('chip' + c, 128, 128, (x) => {
   x.fillStyle = c; x.fillRect(0, 0, 128, 128); x.translate(64, 64); x.fillStyle = '#fff';
   for (let i = 0; i < 6; i++) { x.rotate(TAU / 6); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 63, -.22, .22); x.fill(); }
@@ -56,21 +56,31 @@ function stack(key, amount, x, z, from) { // a bet as real chips, biggest first
 }
 
 // ---------- room and tables ----------
-function floor() {
-  const t = tex('carpet', 512, 512, (x, w, h) => { x.fillStyle = '#3d1c26'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6b3038'; x.lineWidth = 7;
-    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { x.beginPath(); x.arc(i * 128, j * 128, 58, 0, TAU); x.stroke(); x.fillStyle = '#a5752f'; x.beginPath(); x.arc(i * 128 + 64, j * 128 + 64, 9, 0, TAU); x.fill(); } speckle(x, w, h, 9000, .09); });
-  V.put('floor', [{ mesh: flat('floor', [[-22, -22], [22, -22], [22, 22], [-22, 22]], 0), tex: t, gloss: 0, noShadow: true }], { y: -1.6 });
+function floor() { // the casino carpet, marble columns and candlelight around the table
+  const t = tex('carpet', 1024, 1024, (x, w, h) => { x.fillStyle = '#571332'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) for (const [o, c] of [[0, '#7d1f3d'], [64, '#3b1a6b']]) { x.save(); x.translate(i * 128 + o, j * 128 + o); x.strokeStyle = '#c98f35'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 33, 0, TAU); x.stroke(); x.fillStyle = c; x.beginPath(); x.arc(0, 0, 27, 0, TAU); x.fill(); x.fillStyle = '#e0a63f'; for (let k = 0; k < 8; k++) { x.rotate(TAU / 8); x.beginPath(); x.ellipse(0, -15, 3.5, 9, 0, 0, TAU); x.fill(); } x.restore(); } speckle(x, w, h, 14000, .09); });
+  V.put('floor', [{ mesh: flat('floor', [[-24, -24], [24, -24], [24, 24], [-24, 24]], 0), tex: t, gloss: .22, noShadow: true }], { y: -2.6 });
+  const col = [{ mesh: V.mesh('colm', () => B.join([B.box(2, .5, 2, .06), {}], [B.lathe([[.74, .5], [.72, 9]], 40), {}])), tex: marble(), gloss: .6 }, { mesh: V.mesh('colg', () => B.join([B.lathe([[.95, .5], [1, .66], [.82, .8], [.76, .95]], 36), {}])), ...GOLD }];
+  [[-8.6, -7], [8.6, -7], [-8.8, 1.5], [8.8, 1.5]].forEach(([x, z], i) => V.put('col' + i, col, { x, z, y: -2.6 }));
 }
-const felt = (key, draw) => tex(key, 1024, 1024, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, '#178088'); g.addColorStop(1, '#0a5359'); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 26000, .05); draw(x, w, h); });
+const GOLD = { color: '#f0b548', gloss: .84, metal: 1 };
+const marble = () => tex('marble', 512, 512, (x, w) => { x.fillStyle = '#efe8da'; x.fillRect(0, 0, w, w); for (let i = 0; i < 46; i++) { let a = Math.random() * w, b = Math.random() * w; x.strokeStyle = i % 3 ? '#b9a98c' : '#d9b56a'; x.globalAlpha = .1 + Math.random() * .24; x.lineWidth = 1 + Math.random() * 4; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += Math.random() * 70 - 20, b += Math.random() * 70 - 25); x.stroke(); } });
+function host(x, z, s, k) { // the dealer, in a toga and a gold laurel
+  const K = B.figure(V.mesh), skin = B.SKINS[[1, 3, 0, 4][k % 4]], old = k % 3 === 0, cloth = { color: '#f7f2e6', gloss: .2 };
+  V.put('host', [{ mesh: K.torso, ...cloth }, { mesh: K.hips, ...cloth }, { mesh: K.sash, ...GOLD }], { x, z, y: .55, s });
+  V.put('hosth', [{ mesh: K.head, color: skin, gloss: .35 }, { mesh: K.ears, color: skin }, { mesh: K.eyes, color: '#120e1c', gloss: .9 }, { mesh: K.smile, color: '#7a2a30' }, { mesh: K.hair, color: old ? '#f1ece2' : '#2a1a16', gloss: .3 }, { mesh: K.hats[4][0][0], ...GOLD }, ...(old ? [{ mesh: K.beard, color: '#f1ece2' }] : [])], { y: .78 }, { parent: 'host' });
+  for (const q of [-1, 1]) V.put('hosta' + q, [{ mesh: K.arm, color: skin }, { mesh: K.hand, color: skin }], { x: q * .235, y: .5, z: .02, rx: -1.0, rz: q * .16 }, { parent: 'host' });
+}
+const felt = (key, draw, a = '#1d9a60', b = '#0a4a2e') => tex(key, 1024, 1024, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 26000, .05); draw(x, w, h); });
 function table(key, outline, top) {
   floor();
   V.put('felt', [{ mesh: flat(key + 'f', outline, 0), tex: top, gloss: 0 }], { y: -.02 });
-  V.put('apron', [{ mesh: V.mesh(key + 'a', () => G3.wall(outline, -.55, 0)), color: '#4a2130', gloss: .2 }], {});
-  V.put('rail', [{ mesh: V.mesh(key + 'r', () => G3.sweep(outline, .26, 14, .72)), color: '#6b2a36', gloss: .45 }], { y: .02 });
-  V.put('trim', [{ mesh: V.mesh(key + 'm', () => G3.sweep(outline.map(([a, b]) => [a * .915, b * .915]), .022, 6)), color: '#d9a441', gloss: .7 }], {});
-  V.put('leg', [{ mesh: V.mesh('pedestal', () => G3.lathe([[1.7, -1.6], [1.5, -1.45], [.55, -1.3], [.45, -.5], [.9, -.4]], 32)), color: '#3a1a22', gloss: .3 }], {});
+  V.put('apron', [{ mesh: V.mesh(key + 'a', () => G3.wall(outline, -.55, 0)), tex: wood(), gloss: .7 }], {});
+  V.put('rail', [{ mesh: V.mesh(key + 'r', () => G3.sweep(outline, .26, 14, .72)), color: '#4a1626', gloss: .6 }], { y: .02 });
+  V.put('trim', [{ mesh: V.mesh(key + 'm', () => G3.sweep(outline.map(([a, b]) => [a * .915, b * .915]), .022, 6)), ...GOLD }], {});
+  V.put('leg', [{ mesh: V.mesh('pedestal', () => G3.lathe([[1.7, -2.6], [1.5, -2.4], [.6, -2.1], [.5, -.8], [1, -.5]], 40)), tex: marble(), gloss: .6 }], {});
 }
-const arcText = (x, text, cx, cy, r, px) => { x.save(); x.font = `${px}px ${SIGN}`; x.textAlign = 'center'; const total = x.measureText(text).width / r; let a = Math.PI / 2 + total / 2;
+const arcText = (x, text, cx, cy, r, px) => { x.save(); x.font = `900 ${px}px ${SIGN}`; x.textAlign = 'center'; const total = x.measureText(text).width / r; let a = Math.PI / 2 + total / 2;
   for (const ch of text) { const w = x.measureText(ch).width / r; a -= w / 2; x.save(); x.translate(cx + r * Math.cos(a), cy + r * Math.sin(a)); x.rotate(a - Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); a -= w / 2; } x.restore(); };
 const shoeBox = (K) => { SHOE.z = -3 * K; V.put('shoe', slab('shoe', 1, 1.3, .55, .1, { color: '#2b1820', gloss: .6 }), { x: 3.1, z: -3 * K, ry: .5 }); V.put('shoec', slab('shoec', .7, .12, .38, .04, { color: '#fffaf0' }), { x: 2.85, z: -3 * K + .55, ry: .5 }); };
 
@@ -78,10 +88,10 @@ const shoeBox = (K) => { SHOE.z = -3 * K; V.put('shoe', slab('shoe', 1, 1.3, .55
 const MATES = [[-2.85, .7], [-2.6, -1.25], [2.6, -1.25], [2.85, .7]];
 function blackjack(m, label) {
   const K = Math.max(1, Math.min(1.35, .9 / (V.size()[0] / V.size()[1] || 1))), out = []; for (let i = 0; i <= 8; i++) out.push([4 - i, -3.9]); for (let i = 1; i < 40; i++) { const a = Math.PI - i / 40 * Math.PI; out.push([4 * Math.cos(a), -1 + 4.6 * Math.sin(a)]); } out.splice(9, 0, [-4, -2.4]); out.push([4, -1], [4, -2.4]); for (const p of out) p[1] *= K;
-  V.camera({ pitch: 1.02, fov: .62, at: [0, 0, 0], ext: 7, pts: [[-3.55, 0, -3.3 * K], [3.55, 0, -3.3 * K], [-3.55, 0, 1.6 * K], [3.55, 0, 1.6 * K], [0, 0, 3.55 * K], [0, .5, -3.75 * K]] });
+  V.camera({ pitch: K > 1.05 ? .86 : 1.0, fov: .62, at: [0, 0, 0], ext: 8, pts: [...(K > 1.05 ? [[0, 3.6, -4.9 * K]] : []), [-3.55, 0, -3.3 * K], [3.55, 0, -3.3 * K], [-3.55, 0, 1.6 * K], [3.55, 0, 1.6 * K], [0, 0, 3.55 * K], [0, .5, -3.75 * K]] });
   V.begin();
-  table('bj' + K.toFixed(2), out, felt('felt-bj', (x) => { x.fillStyle = '#bfe0dd'; arcText(x, 'Blackjack pays 3 to 2', 512, 180, 420, 46); x.globalAlpha = .7; arcText(x, 'Dealer stands on 17', 512, 180, 490, 34); }));
-  shoeBox(K);
+  table('bj' + K.toFixed(2), out, felt('felt-bj', (x) => { x.fillStyle = '#ffe3a6'; arcText(x, 'Blackjack pays 3 to 2', 512, 180, 420, 46); x.globalAlpha = .7; arcText(x, 'Dealer stands on 17', 512, 180, 490, 34); }));
+  shoeBox(K); if (K > 1.05) host(0, -4.45 * K, 2.5, 0);
   V.put('tray', slab('tray', 3, .7, .14, .08, { color: '#2b1820', gloss: .4 }), { z: -3.35 * K });
   CHIPS.forEach(([, c], i) => { for (let k = 0; k < 4; k++) V.put(`bank${i}_${k}`, chipParts(c), { x: -1.2 + i * .6, y: .14 + k * .066, z: -3.35 * K, ry: k + i }); });
   const nd = m.dealer.length;
@@ -115,7 +125,7 @@ function holdem(m, label) {
   for (let i = 0; i < 56; i++) { const a = i / 56 * TAU, c = Math.cos(a), s = Math.sin(a); out.push([(hx - r) * Math.sign(Math.round(c * 1e3)) + r * c, (hz - r) * Math.sign(Math.round(s * 1e3)) + r * s]); }
   V.camera({ pitch: 1.14, fov: .55, at: [0, 0, 0], ext: 7.5, pts: [[-hx - .1, 0, 0], [hx + .1, 0, 0], [0, 0, -hz - .7], [0, 0, hz + .7], [-hx, 0, -hz * .55], [hx, 0, hz * .55]] });
   V.begin();
-  table(wide ? 'hdw' : 'hd', out, felt('felt-hd' + wide, (x) => { x.fillStyle = '#bfe0dd'; x.globalAlpha = .35; x.textAlign = 'center'; x.font = `84px ${SIGN}`; x.save(); x.translate(512, 660); x.scale(hz / hx, 1); x.fillText('The Godz', 0, 0); x.restore(); }));
+  table(wide ? 'hdw' : 'hd', out, felt('felt-hd' + wide, (x) => { x.fillStyle = '#ffe3a6'; x.globalAlpha = .35; x.textAlign = 'center'; x.font = `900 84px ${SIGN}`; x.save(); x.translate(512, 660); x.scale(hz / hx, 1); x.fillText('Godz', 0, 0); x.restore(); }, '#8f2447', '#3b0c20'));
   const deck = { x: wide ? 2.9 : 1.6, y: .1, z: wide ? -.9 : -1.6, rz: Math.PI, s: .6 };
   for (let i = 0; i < 6; i++) V.put('deck' + i, slab('card', 1, 1.42, .016, .09, { top: cardBack(), color: '#ffffff', side: '#e9e1cf' }), { x: deck.x, y: i * .017, z: deck.z, s: .6 });
   m.board.forEach((c, i) => card('b' + i, c, { x: (i - 2) * (wide ? .86 : .8), y: .2, z: 0, rx: .4 }, wide ? .84 : .8, { from: deck, delay: m.board.length === 3 ? i * 150 : 0 }));
@@ -147,15 +157,15 @@ const wood = () => tex('wood', 512, 64, (x, w, h) => { x.fillStyle = '#7a3a2c'; 
 function wheel(spinning) {
   V.camera({ pitch: spinning ? .98 : .8, fov: .5, at: [0, 0, 0], ext: 4.6, pts: [[-3.15, .3, 0], [3.15, .3, 0], [0, .5, -3.15], [0, .3, 3.15], [2.23, .3, 2.23], [-2.23, .3, 2.23], [0, -.5, 3.15]] });
   V.begin(); floor();
-  const gold = '#e3ae4c';
+  const gold = '#f0b548';
   V.put('bowl', [{ mesh: V.mesh('bowl', () => G3.lathe([[2.75, -.9], [3.1, -.3], [3.15, .3], [3.02, .48], [2.86, .42], [2.6, .16], [2.34, .1]], 72)), tex: wood(), gloss: .6 }, { mesh: V.mesh('track', () => G3.lathe([[2.62, .175], [2.34, .1], [2.3, -.1]], 72)), color: '#4a2130', gloss: .5 }], {});
-  V.put('lip', [{ mesh: V.mesh('lip', () => G3.sweep(circle(3.02, 72), .07, 10)), color: gold, gloss: .9 }], { y: .48 });
+  V.put('lip', [{ mesh: V.mesh('lip', () => G3.sweep(circle(3.02, 72), .07, 10)), color: gold, gloss: .86, metal: 1 }], { y: .48 });
   V.put('rotor', [{ mesh: V.mesh('ring', () => G3.lathe([[2.3, .06], [1.2, .16]], 74, 2.45)), tex: wheelTex(), gloss: .3 },
     { mesh: V.mesh('cone', () => G3.lathe([[1.2, .16], [1.12, .26], [.5, .46], [.2, .52], [0, .53]], 48)), color: '#a63b3a', gloss: .7 },
-    { mesh: V.mesh('hub', () => G3.lathe([[.3, .5], [.14, .66], [.09, .95], [.16, 1.05], [0, 1.14]], 24)), color: gold, gloss: .9 }], { ry: -wh.turn });
-  for (let i = 0; i < 37; i++) { const a = (i + .5) * STEP; V.put('fret' + i, slab('fret', .035, .55, .09, .012, { color: gold, gloss: .9 }), { x: Math.sin(a) * 1.5, y: .09, z: -Math.cos(a) * 1.5, ry: -a }, { parent: 'rotor' }); }
-  for (let i = 0; i < 4; i++) { const a = i * TAU / 4; V.put('arm' + i, slab('arm', .09, .75, .07, .03, { color: gold, gloss: .9 }), { x: Math.sin(a) * .48, y: .8, z: -Math.cos(a) * .48, ry: -a }, { parent: 'rotor' });
-    V.put('knob' + i, [{ mesh: V.mesh('knob', () => G3.sphere(.11)), color: gold, gloss: .9 }], { x: Math.sin(a) * .88, y: .84, z: -Math.cos(a) * .88 }, { parent: 'rotor' }); }
+    { mesh: V.mesh('hub', () => G3.lathe([[.3, .5], [.14, .66], [.09, .95], [.16, 1.05], [0, 1.14]], 24)), color: gold, gloss: .86, metal: 1 }], { ry: -wh.turn });
+  for (let i = 0; i < 37; i++) { const a = (i + .5) * STEP; V.put('fret' + i, slab('fret', .035, .55, .09, .012, { color: gold, gloss: .86, metal: 1 }), { x: Math.sin(a) * 1.5, y: .09, z: -Math.cos(a) * 1.5, ry: -a }, { parent: 'rotor' }); }
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4; V.put('arm' + i, slab('arm', .09, .75, .07, .03, { color: gold, gloss: .86, metal: 1 }), { x: Math.sin(a) * .48, y: .8, z: -Math.cos(a) * .48, ry: -a }, { parent: 'rotor' });
+    V.put('knob' + i, [{ mesh: V.mesh('knob', () => G3.sphere(.11)), color: gold, gloss: .86, metal: 1 }], { x: Math.sin(a) * .88, y: .84, z: -Math.cos(a) * .88 }, { parent: 'rotor' }); }
   V.put('ball', [{ mesh: V.mesh('ball', () => G3.sphere(.115)), color: '#ffffff', gloss: 1 }], ballPose());
   V.end();
 }
@@ -186,7 +196,7 @@ const loaded = Promise.all([...document.querySelectorAll('symbol[id^=s]')].map((
 }))).then(() => { V.retexture('strip'); onArt(); });
 const stripTex = (i) => tex('strip' + i, 170, 170 * 24, (x, w) => {
   [...E.STRIPS[i]].forEach((s, j) => { const y = j * 170; const g = x.createLinearGradient(0, y, w, y); g.addColorStop(0, '#e8dfcb'); g.addColorStop(.3, '#fffaf0'); g.addColorStop(.7, '#fffaf0'); g.addColorStop(1, '#e8dfcb'); x.fillStyle = g; x.fillRect(0, y, w, 170);
-    if (art[s]) x.drawImage(art[s], 11, y + 11, 148, 148); if (s === 'W') { x.fillStyle = '#7d2417'; x.font = `38px ${SIGN}`; x.textAlign = 'center'; x.fillText('Wild', 85, y + 98); } });
+    if (art[s]) x.drawImage(art[s], 11, y + 11, 148, 148); if (s === 'W') { x.fillStyle = '#7d2417'; x.font = `900 38px ${SIGN}`; x.textAlign = 'center'; x.fillText('Wild', 85, y + 98); } });
 });
 const reelMesh = () => V.mesh('reel', () => { const n = 96, v = [], ix = [];
   for (let k = 0; k <= n; k++) { const t = k / n, phi = -(t * 24 - .5) * D, s = Math.sin(phi), c = Math.cos(phi); for (const u of [0, 1]) v.push(u - .5, RAD * s, RAD * c, 0, s, c, u, t); }
@@ -196,8 +206,8 @@ const angle = (stop) => -(stop + 1) * D;
 function slots(grid) {
   V.camera({ pitch: .06, fov: .42, at: [0, 0, RAD], ext: 8, pts: [[-3.55, 2.45, RAD], [3.55, 2.45, RAD], [-3.55, -2.6, RAD + .6], [3.55, -2.6, RAD + .6]] });
   V.begin();
-  const red = '#ff7a63', dk = '#3a1a22', gold = '#e3ae4c';
-  V.put('wall', [{ mesh: V.mesh('wall', () => G3.face([[-14, -14], [14, -14], [14, 14], [-14, 14]], 0, true)), color: '#0c5a60', gloss: 0 }], { rx: Math.PI / 2, z: -1.5 });
+  const red = '#4a24c0', dk = '#3a1a22', gold = '#f0b548';
+  V.put('wall', [{ mesh: V.mesh('wall', () => G3.face([[-14, -14], [14, -14], [14, 14], [-14, 14]], 0, true)), color: '#2a1470', gloss: .2 }], { rx: Math.PI / 2, z: -1.5 });
   for (let i = 0; i < 5; i++) { if (grid && !reels.busy) reels.a[i] = angle(stopFor(i, grid[i])); V.put('reel' + i, [{ mesh: reelMesh(), tex: stripTex(i), gloss: .12, noShadow: true, clip: 1.75 }], { x: (i - 2) * 1.07, rx: reels.a[i] }, { ms: 1 }); V.node('reel' + i).pose.rx = reels.a[i]; }
   const z = RAD + .08;
   const bar = (key, w, h, x, y, color, depth = .5, gl = .5) => V.put(key, slab(key.replace(/\d+$/, ''), w, depth, h, .12, { color, gloss: gl }), { x, y: y - h / 2, z: z - .1 });
@@ -209,7 +219,7 @@ function slots(grid) {
   V.put('stem', slab('stem', .14, .14, 1.9, .06, { color: '#cfd8da', gloss: 1 }), { x: 3.33, y: -.9, z: z - .2 });
   V.put('grip', [{ mesh: V.mesh('grip', () => G3.sphere(.27)), color: '#d23a2e', gloss: 1 }], { x: 3.33, y: reels.busy ? -.2 : 1.12, z: z - .2 }, { ms: 250 });
   reels.lines.forEach((l, q) => { for (let i = 0; i < l.n - 1; i++) { const p = (k) => [(k - 2) * 1.07, (1 - E.LINES[l.line][k]) * 1.04], [x0, y0] = p(i), [x1, y1] = p(i + 1);
-    V.put(`win${q}_${i}`, slab('wl' + Math.abs(y1 - y0).toFixed(2), Math.hypot(x1 - x0, y1 - y0), .07, .07, .03, { color: '#e2412f', glow: .7 }), { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: z + .25, rz: Math.atan2(y1 - y0, x1 - x0) }, { ms: 1 }); } });
+    V.put(`win${q}_${i}`, slab('wl' + Math.abs(y1 - y0).toFixed(2), Math.hypot(x1 - x0, y1 - y0), .07, .07, .03, { color: '#ff3b4e', glow: 1.2 }), { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: z + .25, rz: Math.atan2(y1 - y0, x1 - x0) }, { ms: 1 }); } });
   V.end();
 }
 function reelSpin() {
@@ -263,14 +273,14 @@ function spotAt(k) { // where chips for each bet sit on the felt
   return what === 'p' ? [nx(n), -.85] : [nx(n) + (what.endsWith('o') ? .2 : -.2), -1.32 + (what[0] === 'd' ? -.12 : 0)];
 }
 const crapsFelt = () => tex('crapsfelt', 1024, 560, (x, w, h) => {
-  const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, '#178088'); g.addColorStop(1, '#0a5359'); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 18000, .05);
+  const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, '#2c56d0'); g.addColorStop(1, '#101f62'); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 18000, .05);
   const px = (a) => (a + 4.2) / 8.4 * w, pz = (b) => (b + 2.3) / 4.6 * h;
   x.strokeStyle = '#e8f6f4'; x.lineWidth = 3; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const box = (x0, z0, x1, z1, text, size = 26, color = '#e8f6f4') => { x.strokeRect(px(x0), pz(z0), px(x1) - px(x0), pz(z1) - pz(z0)); x.fillStyle = color; x.font = `${size}px ${SIGN}`; x.fillText(text, px((x0 + x1) / 2), pz((z0 + z1) / 2), px(x1) - px(x0) - 8); };
+  const box = (x0, z0, x1, z1, text, size = 26, color = '#e8f6f4') => { x.strokeRect(px(x0), pz(z0), px(x1) - px(x0), pz(z1) - pz(z0)); x.fillStyle = color; x.font = `900 ${size}px ${SIGN}`; x.fillText(text, px((x0 + x1) / 2), pz((z0 + z1) / 2), px(x1) - px(x0) - 8); };
   NUM.forEach((n) => box(nx(n) - .45, -1.55, nx(n) + .45, -.68, String(n), 46, '#ffc247'));
   box(-2.7, -.6, 2.7, -.04, 'Come', 40, '#ff9a86'); box(-3.75, -.75, -2.8, .1, 'Don’t come', 19);
   box(-2.7, .06, 2.7, .66, 'Field  2  3  4  9  10  11  12', 30, '#ffc247'); box(-2.7, .75, 2.7, 1.17, 'Don’t pass', 26); box(-3.1, 1.27, 3.1, 1.82, 'Pass line', 38);
-  box(2.82, -1.6, 3.8, -.25, '', 20); x.font = `20px ${SIGN}`; x.fillText('Seven', px(3.0), pz(-1.35)); x.fillText('Yo 11', px(3.0), pz(-.9)); x.fillText('Craps', px(3.0), pz(-.45)); box(2.82, -.2, 3.8, .66, '', 20);
+  box(2.82, -1.6, 3.8, -.25, '', 20); x.font = `900 20px ${SIGN}`; x.fillText('Seven', px(3.0), pz(-1.35)); x.fillText('Yo 11', px(3.0), pz(-.9)); x.fillText('Craps', px(3.0), pz(-.45)); box(2.82, -.2, 3.8, .66, '', 20);
 });
 let throwing = false;
 function craps(m) {
@@ -279,7 +289,7 @@ function craps(m) {
   table('craps', G3.roundRect(8.4, 4.6, 1.3, 8), crapsFelt());
   for (const [k, v] of Object.entries(m.bets)) { const [x, z] = spotAt(k); stack('cb' + k, v, x, z, { x, y: .9, z: 1.9 }); }
   const on = m.point > 0;
-  V.put('puck' + (on ? 'on' : 'off'), [{ mesh: V.mesh('puckf', () => G3.face(circle(.24, 28), .08, true)), tex: tex('puck' + on, 128, 128, (x) => { x.fillStyle = on ? '#fffaf0' : '#1b2b2d'; x.fillRect(0, 0, 128, 128); x.fillStyle = on ? '#16292b' : '#fffaf0'; x.font = `52px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(on ? 'On' : 'Off', 64, 68); }), gloss: .3 },
+  V.put('puck' + (on ? 'on' : 'off'), [{ mesh: V.mesh('puckf', () => G3.face(circle(.24, 28), .08, true)), tex: tex('puck' + on, 128, 128, (x) => { x.fillStyle = on ? '#fffaf0' : '#1b2b2d'; x.fillRect(0, 0, 128, 128); x.fillStyle = on ? '#16292b' : '#fffaf0'; x.font = `900 52px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(on ? 'On' : 'Off', 64, 68); }), gloss: .3 },
     { mesh: V.mesh('puckw', () => G3.lathe([[.24, 0], [.24, .08]], 28)), color: on ? '#fffaf0' : '#1b2b2d' }], on ? { x: nx(m.point), z: -1.72 } : { x: -3.4, z: -1.2 });
   const busy = throwing && V.has('d0') && m.phase === 'roll';
   [0, 1].forEach((k) => V.put('d' + k, dieParts(), busy ? V.node('d' + k).to : rest3(k, m.dice[k]), { ms: 1 }));

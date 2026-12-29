@@ -1,7 +1,8 @@
-# The Godz Casino
+# Ben's Arcade & Godz Casino
 
-Online multiplayer casino with play chips: blackjack, roulette, craps, slots and Texas hold'em.
-One Node server runs the games, serves the web page and hands out a Godot add-on. It has no npm packages.
+A 3D hall you walk around in with other players online. Ben's Arcade is on the left: Neon Drift, Star Guard, Hoop Fever, Alley Roll, Bonk! and Lucky Claw, all free, paying tickets that buy things to wear. Godz Casino is on the right: blackjack, roulette, craps, slots and Texas hold'em with play chips. Tickets and chips never mix, and neither has any cash value.
+
+One Node server runs the tables and the hall, serves the web page and hands out a Godot add-on with the casino tables. There are no npm packages and no 3D library.
 
 ## Put it live on Render
 
@@ -24,12 +25,19 @@ Copy `addons` into the project (Godot 4.2 or later) and drag `addons/godz_casino
 | --- | --- |
 | `public/engine.js` | Rules, shuffles, payouts, tables, house players |
 | `server.js`, `ws.js` | Web server, WebSocket, signed balances, add-on download |
-| `public/index.html` | Web client |
+| `public/index.html` | Page, screens and controls |
+| `public/gl.js` | 3D renderer: shadows, reflections, glow, automatic quality |
+| `public/build.js` | Shapes, characters, cabinet artwork |
+| `public/world.js` | The hall: layout, lighting, walking, other players |
+| `public/arcade.js` | The six arcade games |
+| `public/scenes.js` | The casino tables in 3D |
 | `godot/addons/godz_casino` | Godot client (`casino_client.gd`) and screens (`casino.gd`) |
 | `build_godot_art.js` | Rerun after changing the symbols in `index.html` |
 
 ## Good to know
 
 - Balances are signed and kept by each player's browser or game, so they survive restarts. Someone could restore an older balance after a restart. That is fine for play chips and not for anything with value.
+- Arcade scores come from the player's browser. The server refuses ones that aren't possible in the time played, but it can't prove every score is honest.
+- Arcade high scores reset when the server restarts. Tickets and hats are kept with the player's balance.
 - The slots jackpot goes back to 50,000 when the server restarts.
 - Render's free plan sleeps after about 15 minutes without traffic, and waking takes up to a minute.

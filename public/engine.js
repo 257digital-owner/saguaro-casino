@@ -1,4 +1,4 @@
-/* The Godz Casino engine: every rule, shuffle and payout lives here.
+/* Ben's Arcade & Godz Casino, the engine: every rule, shuffle and payout lives here.
    The Node server runs it for online play. The web page can also run it by itself for solo practice.
    Play chips only. Nothing here buys, sells or cashes out anything. */
 (function (root, make) {
@@ -705,16 +705,31 @@
     }
   }
 
+  // ---------- Ben's Arcade: free to play, pays in tickets, tickets buy things to wear. Tickets never turn into chips. ----------
+  // rate: the most points a second a real run can score, plus a head start; per: points for each ticket
+  const ARCADE = {
+    racer: { name: 'Neon Drift', rate: 420, start: 1500, per: 150, cap: 120 },
+    stars: { name: 'Star Guard', rate: 160, start: 800, per: 45, cap: 120 },
+    hoops: { name: 'Hoop Fever', rate: 9, start: 12, per: 1.2, cap: 90 },
+    alley: { name: 'Alley Roll', rate: 60, start: 200, per: 9, cap: 100 },
+    bonk: { name: 'Bonk!', rate: 90, start: 200, per: 14, cap: 90 },
+    claw: { name: 'Lucky Claw', rate: 40, start: 300, per: 10, cap: 90 }
+  };
+  const HATS = [['None', 0], ['Ball cap', 60], ['Headphones', 120], ['Party cone', 180], ['Laurel wreath', 300], ['Top hat', 450], ['Winged helm', 700], ['Gold crown', 1200]];
+  const LOOKS = { c: 8, k: 6 }, HALL = { x: 23.5, z0: -19.5, z1: 15.5 };
+  const ticketsFor = (game, score) => (score > 0 ? Math.min(ARCADE[game].cap, 1 + Math.floor(score / ARCADE[game].per)) : 0);
+
   // ---------- the house: people, tables, messages ----------
   const GAMES = { blackjack: Blackjack, roulette: Roulette, craps: Craps, slots: Slots, holdem: Holdem };
   class House {
     constructor(opt = {}) {
       this.pace = opt.pace ?? 1; this.sign = opt.sign || JSON.stringify; this.read = opt.read || ((s) => { try { return JSON.parse(s); } catch { return null; } });
-      this.players = new Map(); this.tables = new Map(); this.jackpot = JACKPOT_SEED; this.solo = !!opt.solo; this.grace = opt.grace ?? 30000;
+      this.players = new Map(); this.tables = new Map(); this.jackpot = JACKPOT_SEED; this.solo = !!opt.solo; this.grace = opt.grace ?? 30000; this.best = {}; this.count = 0;
     }
     nameOf(id) { return this.players.get(id)?.name || 'Guest'; }
     worth(p) { return p.chips + (p.table ? p.table.held(p) : 0); }
-    passFor(p) { return this.sign({ id: p.id, name: p.name, chips: this.worth(p) }); }
+    passFor(p) { return this.sign({ id: p.id, name: p.name, chips: this.worth(p), k: p.tickets, w: p.owned, l: p.look }); }
+    meOf(p) { return { name: p.name, chips: p.chips, tickets: p.tickets, owned: p.owned, look: p.look, pass: this.passFor(p) }; }
     cleanName(n) { return String(n ?? '').replace(/[^\p{L}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
     connect(send, close) {
       const link = { p: null, tokens: 30, at: Date.now() };
@@ -733,14 +748,16 @@
       const pass = typeof m.pass === 'string' && m.pass.length < 600 ? this.read(m.pass) : null;
       let p = pass && this.players.get(pass.id);
       if (!p) {
-        p = { id: pass ? pass.id : randomId(10), name: '', chips: pass ? Math.max(0, whole(pass.chips) || 0) : START_CHIPS, table: null, send: null };
+        p = { id: pass ? pass.id : randomId(10), name: '', chips: pass ? Math.max(0, whole(pass.chips) || 0) : START_CHIPS, table: null, send: null, no: ++this.count, at: null, run: null };
+        p.tickets = Math.max(0, whole(pass?.k) || 0); p.owned = [0, ...(Array.isArray(pass?.w) ? pass.w : []).filter((h) => h > 0 && HATS[h])]; p.look = [rnd(LOOKS.c), rnd(LOOKS.k), 0]; if (Array.isArray(pass?.l)) this.dress(p, pass.l);
         p.name = (pass && this.cleanName(pass.name)) || 'Guest ' + (100 + rnd(900)); p.err = (msg) => p.send?.({ t: 'error', msg });
         this.players.set(p.id, p);
       }
       if (p.send) { p.send({ t: 'bye', msg: 'Your seat was opened somewhere else.' }); p.close?.(); }
       clearTimeout(p.gone); p.send = send; p.close = close;
       p.name = this.cleanName(m.name) || p.name;
-      send({ t: 'welcome', id: p.id, name: p.name, chips: p.chips, pass: this.passFor(p), phrases: PHRASES });
+      p.at = null; p.run = null;
+      send({ t: 'welcome', id: p.id, no: p.no, ...this.meOf(p), phrases: PHRASES });
       if (p.table) p.table.pushTo(p); else this.lobbyTo(p);
       return p;
     }
@@ -750,16 +767,57 @@
       p.gone.unref?.();
     }
     handle(p, m) {
-      if (m.t === 'name') { const n = this.cleanName(m.name); if (!n) return p.err('Pick a name with letters or numbers.'); p.name = n; p.send({ t: 'me', name: n, chips: p.chips, pass: this.passFor(p) }); return p.table?.push(); }
+      if (m.t === 'name') { const n = this.cleanName(m.name); if (!n) return p.err('Pick a name with letters or numbers.'); p.name = n; p.changed = true; p.send({ t: 'me', ...this.meOf(p) }); return p.table?.push(); }
       if (m.t === 'refill') {
         if (this.worth(p) >= 100) return p.err('Free chips come when you’re under 100.');
-        p.chips += START_CHIPS; p.send({ t: 'me', name: p.name, chips: p.chips, pass: this.passFor(p) }); return p.table?.pushTo(p);
+        p.chips += START_CHIPS; p.send({ t: 'me', ...this.meOf(p) }); return p.table?.pushTo(p);
       }
       if (m.t === 'join') return this.seat(p, m);
-      if (m.t === 'leave') { if (p.table) p.table.leave(p); p.send({ t: 'me', name: p.name, chips: p.chips, pass: this.passFor(p) }); return this.lobbyTo(p); }
+      if (m.t === 'leave') { if (p.table) p.table.leave(p); p.send({ t: 'me', ...this.meOf(p) }); return this.lobbyTo(p); }
       if (m.t === 'lobby') { if (!p.table) this.lobbyTo(p); return; }
-      if (m.t === 'say') { if (p.table && PHRASES[m.k]) p.table.tell({ t: 'say', id: p.id, name: p.name, text: PHRASES[m.k] }); return; }
+      if (m.t === 'say') {
+        if (!PHRASES[m.k]) return; const msg = { t: 'say', id: p.id, no: p.no, name: p.name, text: PHRASES[m.k] };
+        if (p.table) p.table.tell(msg); else if (p.at) for (const o of this.inHall()) if (!o.table) o.send(msg);
+        return;
+      }
+      if (m.t === 'walk') { // where a player is standing in the hall
+        const [x, z, r] = [m.x, m.z, m.r].map(Number); if (![x, z, r].every(Number.isFinite)) return;
+        const c = (v, a, b) => Math.round(Math.max(a, Math.min(b, v)) * 100) / 100;
+        if (!p.at) p.fresh = true;
+        p.at = [c(x, -HALL.x, HALL.x), c(z, HALL.z0, HALL.z1), c(r % (Math.PI * 2), -7, 7)]; p.changed = true; return;
+      }
+      if (m.t === 'look') { if (Array.isArray(m.l)) { this.dress(p, m.l); p.changed = true; p.send({ t: 'me', ...this.meOf(p) }); } return; }
+      if (m.t === 'prize') {
+        const h = whole(m.h), item = h > 0 && HATS[h]; if (!item || p.owned.includes(h)) return;
+        if (p.tickets < item[1]) return p.err('That one takes ' + item[1].toLocaleString('en-US') + ' tickets.');
+        p.tickets -= item[1]; p.owned.push(h); p.look[2] = h; p.changed = true; return p.send({ t: 'me', ...this.meOf(p) });
+      }
+      if (m.t === 'play') { if (!Object.hasOwn(ARCADE, m.game) || p.table) return; p.run = { game: m.game, at: Date.now() }; p.changed = true; return; }
+      if (m.t === 'stop') { p.run = null; p.changed = true; return; }
+      if (m.t === 'score') { // the game runs in the player's browser, so a score has to be possible in the time it took
+        const r = p.run, score = whole(m.score); p.run = null; p.changed = true;
+        if (!r || r.game !== m.game || !(score >= 0)) return;
+        const g = ARCADE[r.game], secs = (Date.now() - r.at) / 1000; if (score > g.start + g.rate * secs) return p.err('That score didn’t add up, so it wasn’t counted.');
+        const won = ticketsFor(r.game, score), list = this.best[r.game] ||= [];
+        p.tickets = Math.min(1e6, p.tickets + won);
+        const mine = list.find((b) => b.no === p.no); let place = 0;
+        if (score > 0 && (!mine || score > mine.score)) { if (mine) list.splice(list.indexOf(mine), 1); list.push({ no: p.no, name: p.name, score }); list.sort((a, b) => b.score - a.score); list.length = Math.min(list.length, 5); place = list.findIndex((b) => b.no === p.no) + 1; }
+        return p.send({ t: 'result', game: r.game, score, won, place, best: list, ...this.meOf(p) });
+      }
       if (m.t === 'act' && p.table) p.table.act(p, m);
+    }
+    dress(p, l) { const [c, k, h] = l.map(whole); if (c >= 0 && c < LOOKS.c && k >= 0 && k < LOOKS.k) p.look = [c, k, p.owned.includes(h) ? h : 0]; }
+    inHall() { return [...this.players.values()].filter((p) => p.send && p.at); }
+    crowdTick() { // tell everyone walking around who moved, who arrived and who left
+      const all = this.inHall(), here = new Set(all.map((p) => p.no)), gone = [...(this.lastHall || [])].filter((n) => !here.has(n)); this.lastHall = here;
+      const row = (p) => ({ n: p.no, a: p.at, name: p.name, l: p.look, g: p.table ? p.table.game : p.run ? p.run.game : '' });
+      const moved = all.filter((p) => p.changed || p.busyWas !== !!p.table).map((p) => [p.no, row(p)]);
+      for (const p of all) {
+        if (p.table) { p.fresh = true; continue; } // sitting at a table: catch up on the way back
+        const on = (p.fresh ? all.map((o) => [o.no, row(o)]) : moved).filter(([n]) => n !== p.no).slice(0, 60).map(([, r]) => r);
+        if (on.length || gone.length || p.fresh) p.send({ t: 'crowd', all: !!p.fresh, on, off: gone }); p.fresh = false;
+      }
+      for (const p of all) { p.changed = false; p.busyWas = !!p.table; }
     }
     seat(p, m) {
       let table = null;
@@ -775,17 +833,17 @@
         if (!table) { let code; do code = randomId(4); while (this.tables.has(code)); table = new GAMES[m.game](this, code, !m.private); this.tables.set(code, table); }
       }
       if (p.table) p.table.leave(p);
-      table.join(p);
+      p.run = null; table.join(p);
     }
     lobby() {
       const count = {}; for (const g in GAMES) count[g] = 0;
       for (const t of this.tables.values()) count[t.game] += t.ids.size;
       const on = [...this.players.values()].filter((p) => p.send);
-      return { t: 'lobby', online: on.length, count, jackpot: Math.floor(this.jackpot), top: on.map((p) => ({ name: p.name, chips: this.worth(p) })).sort((a, b) => b.chips - a.chips).slice(0, 5) };
+      return { t: 'lobby', online: on.length, count, jackpot: Math.floor(this.jackpot), best: this.best, top: on.map((p) => ({ name: p.name, chips: this.worth(p) })).sort((a, b) => b.chips - a.chips).slice(0, 5) };
     }
     lobbyTo(p) { p.send?.(this.lobby()); }
     tick() { const l = this.lobby(), s = JSON.stringify(l); if (s === this.lastLobby) return; this.lastLobby = s; for (const p of this.players.values()) if (p.send && !p.table) p.send(l); }
   }
 
-  return { House, crapsRoll, crapsLimit, crapsLocked, crapsCall, CRAPS_SPOTS, POINTS, ODDS_TIMES, rank, bjValue, isBlackjack, rouletteReturn, WHEEL, RED: [...RED], SPOTS: Object.keys(SPOTS), STRIPS, PAY, LINES, LINE_BETS, FREE_SPINS, spinReels, scoreGrid, slotsReturn, rnd, deck, GAMES };
+  return { House, ARCADE, HATS, LOOKS, HALL, PHRASES, ticketsFor, crapsRoll, crapsLimit, crapsLocked, crapsCall, CRAPS_SPOTS, POINTS, ODDS_TIMES, rank, bjValue, isBlackjack, rouletteReturn, WHEEL, RED: [...RED], SPOTS: Object.keys(SPOTS), STRIPS, PAY, LINES, LINE_BETS, FREE_SPINS, spinReels, scoreGrid, slotsReturn, rnd, deck, GAMES };
 });
