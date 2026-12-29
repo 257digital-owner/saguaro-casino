@@ -1,0 +1,34 @@
+name: Put your game in Ben's Arcade
+description: For games you made with Claude and Godot. Ben checks each one before it goes on a machine.
+title: "Game: "
+body:
+  - type: markdown
+    attributes:
+      value: Host your game's web version somewhere (itch.io, GitHub Pages, Render) and paste the link that opens the game itself. This page is public.
+  - type: input
+    id: title
+    attributes:
+      label: Game name
+      description: Up to 24 characters
+    validations:
+      required: true
+  - type: input
+    id: by
+    attributes:
+      label: Your name
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Game link
+      placeholder: https://
+    validations:
+      required: true
+  - type: checkboxes
+    id: made
+    attributes:
+      label: About the game
+      options:
+        - label: I made it with Claude and Godot, and I have the right to share it
+          required: true

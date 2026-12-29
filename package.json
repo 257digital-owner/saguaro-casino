@@ -2,7 +2,7 @@
   "name": "saguaro-casino",
   "version": "1.0.0",
   "private": true,
-  "description": "Ben's Arcade & Godz Casino: a walk-around 3D arcade and play-chip casino, online, with a Godot 4 add-on for the tables",
+  "description": "Ben's Arcade: a walk-around 3D online arcade with 20 machines, and a Godot 4 add-on to put it in other games",
   "main": "server.js",
   "scripts": { "start": "node server.js", "test": "node test/engine.test.js && node test/online.test.js" },
   "engines": { "node": ">=22.2" }

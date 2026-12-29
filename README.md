@@ -1,46 +1,38 @@
-# Ben's Arcade & Godz Casino
+# Ben's Arcade
 
-A 3D hall you walk around in with other players online. Ben's Arcade is on the left: Neon Drift, Star Guard, Hoop Fever, Alley Roll, Bonk! and Lucky Claw, all free, paying tickets that buy things to wear. Godz Casino is on the right: blackjack, roulette, craps, slots and Texas hold'em with play chips. Tickets and chips never mix, and neither has any cash value.
+A 3D arcade you walk around in with other players online. It has 20 machines: **Cryptbreakers** and **Hellrift**, plus 18 open ones for games people make with Claude and Godot. Play is free.
 
-One Node server runs the tables and the hall, serves the web page and hands out a Godot add-on with the casino tables. There are no npm packages and no 3D library.
+## Approve someone's game
 
-## Put it live on Render
+People send a name and link with the [Put your game in Ben's Arcade](../../issues/new?template=game.yml) form (they need a free GitHub account).
 
-New > Blueprint > pick this repo > Apply. `render.yaml` sets the plan, start command and a secret for signing balances.
-The page is then at your `onrender.com` link.
+1. Open the issue and try the link.
+2. Add the label **approved**. The game is on a machine within a few minutes, with no redeploy.
+3. To take it down, add the label **removed**.
 
-Keep it at one instance: tables live in that server's memory.
+The link must be `https://`, open the game itself, and allow being shown in a frame.
 
-## Use it in Godot
+## Put Ben's Arcade in a Godot game
 
-For a project ready to open, download `https://your-link.onrender.com/godot-project.zip`, or import `godot/project.godot` from this repo.
-
-To add the tables to your own game, open `https://your-link.onrender.com/godot.zip`. Both come with your link filled in.
-Copy `addons` into the project (Godot 4.2 or later) and drag `addons/godz_casino/casino.tscn` into a scene.
+Download `bens-arcade-godot.zip` from your live site, or copy `godot/addons/bens_arcade` into the project.
+Unzip into the project folder and add a `BensArcadeCabinet3D`, `BensArcadeCabinet2D` or `BensArcadeButton` node. Details: `godot/addons/bens_arcade/README.md`.
 
 ## Run and test
 
     npm start        # http://localhost:10000
-    npm test         # hand ranks, payouts, chip accounting, two live players, restart recovery
+    npm test
 
 | File | What it holds |
 | --- | --- |
-| `public/engine.js` | Rules, shuffles, payouts, tables, house players |
-| `server.js`, `ws.js` | Web server, WebSocket, signed balances, add-on download |
+| `public/engine.js` | The 20 machines, players and the hall |
+| `server.js`, `ws.js` | Web server and WebSocket |
 | `public/index.html` | Page, screens and controls |
-| `public/gl.js` | 3D renderer: shadows, reflections, glow, automatic quality |
-| `public/build.js` | Shapes, characters, cabinet artwork |
-| `public/world.js` | The hall: layout, lighting, walking, other players |
-| `public/fonts` | Sign and text fonts, with their licenses |
-| `public/arcade.js` | The six arcade games |
-| `public/scenes.js` | The casino tables in 3D |
-| `godot/addons/godz_casino` | Godot client (`casino_client.gd`) and screens (`casino.gd`) |
-| `build_godot_art.js` | Rerun after changing the symbols in `index.html` |
+| `public/gl.js`, `public/build.js`, `public/world.js` | 3D renderer, shapes and the room |
+| `games.json`, `scripts/approve.js`, `.github/` | Submitted games and the approval steps |
+| `godot/addons/bens_arcade` | The Godot add-on. After editing it, rebuild `public/bens-arcade-godot.zip` |
 
 ## Good to know
 
-- Balances are signed and kept by each player's browser or game, so they survive restarts. Someone could restore an older balance after a restart. That is fine for play chips and not for anything with value.
-- Arcade scores come from the player's browser. The server refuses ones that aren't possible in the time played, but it can't prove every score is honest.
-- Arcade high scores reset when the server restarts. Tickets and hats are kept with the player's balance.
-- The slots jackpot goes back to 50,000 when the server restarts.
+- Names and looks are signed and kept in each player's browser, so they survive restarts.
+- Games on the machines are hosted by their makers. Check a link before approving it, and remember the maker can change the game later.
 - Render's free plan sleeps after about 15 minutes without traffic, and waking takes up to a minute.

@@ -1,4 +1,4 @@
-arcade.woff  TeX Gyre Adventor Bold, and godz.woff  TeX Gyre Pagella Bold
+arcade.woff  TeX Gyre Adventor Bold
 Subsets for the web. Copyright GUST e-foundry / B. Jackowski, J. M. Nowacki et al. GUST Font License (based on LPPL 1.3c): https://www.gust.org.pl/projects/e-foundry/licenses
 body.woff  DM Sans
 Subset for the web. Copyright 2014 The DM Sans Project Authors. SIL Open Font License 1.1: https://scripts.sil.org/OFL

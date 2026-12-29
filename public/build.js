@@ -3,7 +3,7 @@ window.Build = (function () {
 'use strict';
 const G = window.GL3, TAU = Math.PI * 2;
 const PAL = { cyan: '#25e6ff', pink: '#ff2e93', violet: '#8b5cff', lime: '#b6ff3a', orange: '#ff8a1f', sun: '#ffd23f', red: '#ff3b4e', gold: '#f0b548', marble: '#efe9dd', wine: '#4a1230', royal: '#241a63', ink: '#0d0a1c', steel: '#8f95a8' };
-const ARC = '"Hall Arcade", "Century Gothic", "Arial Black", sans-serif', GOD = '"Hall Godz", Palatino, Georgia, serif', BODY = '"Hall Text", system-ui, sans-serif';
+const ARC = '"Hall Arcade", "Century Gothic", "Arial Black", sans-serif', GOD = '"Hall Arcade", sans-serif', BODY = '"Hall Text", system-ui, sans-serif';
 
 // ---------- geometry: arrays of [x,y,z, nx,ny,nz, u,v] with an index ----------
 const geo = () => ({ v: [], ix: [] });
