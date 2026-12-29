@@ -1,6 +1,6 @@
 # The Godz Casino
 
-Online multiplayer casino with play chips: blackjack, roulette, slots and Texas hold'em.
+Online multiplayer casino with play chips: blackjack, roulette, craps, slots and Texas hold'em.
 One Node server runs the games, serves the web page and hands out a Godot add-on. It has no npm packages.
 
 ## Put it live on Render

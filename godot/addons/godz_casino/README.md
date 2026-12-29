@@ -19,7 +19,7 @@ There is no plugin to switch on.
 
 - `server_url`: the live link
 - `player_name`: leave empty for a guest name
-- `start_game`: `blackjack`, `roulette`, `slots` or `holdem` to skip the lobby
+- `start_game`: `blackjack`, `roulette`, `craps`, `slots` or `holdem` to skip the lobby
 - `show_close`: adds a Close button that emits `closed`
 
 ## Signals for your own game

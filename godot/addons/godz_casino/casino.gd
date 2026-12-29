@@ -8,7 +8,7 @@ signal round_finished(game: String, net: int)
 
 @export var server_url: String = "https://YOUR-APP.onrender.com"
 @export var player_name: String = ""
-@export_enum("lobby", "blackjack", "roulette", "slots", "holdem") var start_game: String = "lobby"
+@export_enum("lobby", "blackjack", "roulette", "craps", "slots", "holdem") var start_game: String = "lobby"
 @export var show_close: bool = false
 @export var font_size: int = 18
 
@@ -25,7 +25,7 @@ const SOFT := Color("bfe0dd")
 const RED := Color("d23a2e")
 const NIGHT := Color("1b2b2d")
 const GREEN := Color("23804f")
-const TITLES := {"blackjack": "Blackjack", "roulette": "Roulette", "slots": "Slots", "holdem": "Hold'em"}
+const TITLES := {"blackjack": "Blackjack", "roulette": "Roulette", "craps": "Craps", "slots": "Slots", "holdem": "Hold'em"}
 const REDS: Array[int] = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
 const CHIP_VALUES: Array[int] = [10, 50, 100, 500]
 const LINE_BETS: Array[int] = [1, 2, 5, 10, 25, 50, 100]
@@ -63,6 +63,8 @@ var _result: Label
 var _feed: Label
 var _line_bet := 5
 var _free := 0
+var _dice: DiceView
+var _taking := false
 var _spinning := false
 var _spin_token := 0
 
@@ -307,11 +309,11 @@ func _on_lobby(m: Dictionary) -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	_body.add_child(_label("Jackpot " + _money(_num(m.get("jackpot"))), 1.6, SUN))
 	_body.add_child(grid)
-	var colors := {"blackjack": CORAL, "roulette": SUN, "slots": Color("f7dcc0"), "holdem": TEAL}
+	var colors := {"blackjack": CORAL, "roulette": SUN, "craps": GREEN, "slots": Color("f7dcc0"), "holdem": TEAL}
 	for game: String in TITLES:
 		var here := _num(count.get(game))
 		var text: String = TITLES[game] + "\n" + ("%d playing" % here if here > 0 else "Be the first in")
-		var ink := Color.WHITE if game == "holdem" else INK
+		var ink := Color.WHITE if game == "holdem" or game == "craps" else INK
 		var tile := _button(text, colors[game], ink, func() -> void: client.join(game))
 		tile.custom_minimum_size = Vector2(0, 110)
 		grid.add_child(tile)
@@ -350,6 +352,8 @@ func _on_state(m: Dictionary) -> void:
 			_build_roulette()
 		elif game == "slots":
 			_build_slots()
+		elif game == "craps":
+			_build_craps()
 	var left := _num(m.get("left"))
 	if left > 0 and (entering or str(old.get("phase")) != str(m.get("phase")) or str(old.get("turn")) != str(m.get("turn")) or _deadline < Time.get_ticks_msec()):
 		_bar.max_value = left
@@ -368,6 +372,8 @@ func _on_state(m: Dictionary) -> void:
 		_paint_roulette(old)
 	elif game == "slots":
 		_paint_slots()
+	elif game == "craps":
+		_paint_craps(old)
 	elif game == "holdem":
 		_paint_holdem(old)
 
@@ -716,6 +722,184 @@ func _clear_bets() -> void:
 func _repeat_bets() -> void:
 	_bets = _last_bets.duplicate()
 	_send_bets()
+
+
+# ---------- craps ----------
+
+class DiceView extends Control:
+	const PIPS := [[[2, 2]], [[1, 1], [3, 3]], [[1, 1], [2, 2], [3, 3]], [[1, 1], [3, 1], [1, 3], [3, 3]], [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]], [[1, 1], [3, 1], [1, 2], [3, 2], [1, 3], [3, 3]]]
+	var values: Array = [3, 4]
+	var _time_left := 0.0
+	var _length := 1.0
+	var _final: Array = [3, 4]
+	var _next_face := 0.0
+
+	func rest(dice: Array) -> void:
+		_time_left = 0.0
+		values = [int(dice[0]), int(dice[1])]
+		queue_redraw()
+
+	func throw_dice(dice: Array, seconds: float) -> void:
+		_final = [int(dice[0]), int(dice[1])]
+		_length = seconds
+		_time_left = seconds
+
+	func _process(delta: float) -> void:
+		if _time_left <= 0.0:
+			return
+		_time_left -= delta
+		_next_face -= delta
+		if _time_left <= 0.0:
+			values = _final.duplicate()
+		elif _next_face <= 0.0:
+			_next_face = 0.06 + 0.25 * (1.0 - _time_left / _length)
+			values = [randi_range(1, 6), randi_range(1, 6)]
+		queue_redraw()
+
+	func _draw() -> void:
+		var side := minf(size.y * 0.66, size.x * 0.28)
+		var left := clampf(_time_left / _length, 0.0, 1.0)
+		for i in range(2):
+			var centre := Vector2(size.x * (0.34 + 0.32 * i), size.y * 0.55)
+			centre += Vector2(left * left * size.x * 0.3, -absf(sin(left * 14.0 + i)) * left * side * 0.6)
+			draw_set_transform(centre, (0.18 if i == 0 else -0.22) + left * left * (12.0 if i == 0 else -15.0), Vector2.ONE)
+			var box := StyleBoxFlat.new()
+			box.bg_color = Color("d23a2e")
+			box.set_corner_radius_all(roundi(side * 0.18))
+			box.shadow_color = Color(0, 0, 0, 0.35)
+			box.shadow_size = roundi(side * 0.08)
+			box.shadow_offset = Vector2(side * 0.06, side * 0.1)
+			draw_style_box(box, Rect2(Vector2(-side, -side) / 2.0, Vector2(side, side)))
+			for pip: Array in PIPS[int(values[i]) - 1]:
+				draw_circle(Vector2(pip[0] - 2, pip[1] - 2) * side * 0.27, side * 0.09, Color("fffaf0"))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _build_craps() -> void:
+	_spots = {}
+	_taking = false
+	_dice = DiceView.new()
+	_dice.custom_minimum_size = Vector2(220, 130)
+	_dice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(_dice)
+	_call = _label("", 1.2, SUN)
+	_call.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(_call)
+	_past = _label("", 0.9, SOFT)
+	_past.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(_past)
+	var board := VBoxContainer.new()
+	board.add_theme_constant_override("separation", 3)
+	_body.add_child(board)
+	var felt := Color("0a474d")
+	var numbers := _row(board, 3)
+	for n: int in [4, 5, 6, 8, 9, 10]:
+		_craps_spot(numbers, "p%d" % n, str(n), felt)
+	var lines := [
+		[["come", "Come"], ["dc", "Don't come"]],
+		[["field", "Field 2 3 4 9 10 11 12"]],
+		[["dp", "Don't pass"], ["dpo", "Lay odds"]],
+		[["pass", "Pass line"], ["po", "Odds"]],
+		[["h4", "Hard 4"], ["h6", "Hard 6"], ["h8", "Hard 8"], ["h10", "Hard 10"]],
+		[["any7", "Any 7"], ["craps", "Any craps"], ["yo", "Eleven"]]]
+	for line: Array in lines:
+		var row := _row(board, 3)
+		for item: Array in line:
+			_craps_spot(row, item[0], item[1], Color("a63b3a") if item[0] == "pass" else felt)
+	# Rows for odds behind come bets; each one shows only while its bet is on the table
+	for kind: String in ["c", "d"]:
+		for n: int in [4, 5, 6, 8, 9, 10]:
+			var key := kind + "o%d" % n
+			_craps_spot(_row(board, 3), key, ("Come %d odds" if kind == "c" else "Don't come %d odds") % n, felt)
+
+
+func _craps_spot(row: Container, key: String, text: String, color: Color) -> void:
+	var b := _button(text, color, Color.WHITE, func() -> void: _craps_tap(key))
+	b.custom_minimum_size = Vector2(0, 46)
+	b.clip_text = true
+	b.set_meta("text", text)
+	row.add_child(b)
+	_spots[key] = b
+
+
+func _craps_tap(key: String) -> void:
+	if str(state.get("phase")) != "bet":
+		return
+	if _taking:
+		_taking = false
+		client.act("down", {"spot": key})
+		_craps_controls.call_deferred()
+	else:
+		client.act("bet", {"spot": key, "amount": _chip})
+
+
+func _paint_craps(old: Dictionary) -> void:
+	var m := state
+	var phase := str(m["phase"])
+	var was := str(old.get("phase", "")) if str(old.get("game", "")) == "craps" else ""
+	var bets: Dictionary = m["bets"]
+	var rolling := phase == "roll"
+	if rolling and was == "bet":
+		_dice.throw_dice(m["dice"], maxf(0.6, _num(m["left"]) / 1000.0 - 0.7))
+	elif not rolling or was == "":
+		_dice.rest(m["dice"])
+	var point := _num(m.get("point"))
+	var head := "Point is %d" % point if point > 0 else "Come-out roll"
+	head += ". " + ("You're the shooter" if m["shooter"] else str(m["shooterName"]) + " is shooting")
+	_past.text = head
+	var text := "" if rolling else str(m["call"])
+	if m["net"] != null and _num(m["net"]) != 0:
+		var net := _num(m["net"])
+		text += ". You win " + _money(net) if net > 0 else ". You lose " + _money(-net)
+		if was == "roll":
+			_finish_round("craps", net)
+	_call.text = "Dice are out" if rolling else text
+	for key: String in _spots:
+		var b: Button = _spots[key]
+		var amount := _num(bets.get(key))
+		var label := str(b.get_meta("text"))
+		if key.begins_with("p") and key.substr(1).is_valid_int():
+			var n := key.substr(1).to_int()
+			if bets.has("c%d" % n):
+				label += "\nCome %d" % _num(bets["c%d" % n])
+			if bets.has("d%d" % n):
+				label += "\nDon't %d" % _num(bets["d%d" % n])
+			b.modulate = Color(1.3, 1.15, 0.6) if point == n else Color.WHITE
+		else:
+			b.modulate = Color(1.25, 1.2, 0.8) if amount > 0 else Color.WHITE
+		if (key.begins_with("co") or key.begins_with("do")) and key.substr(2).is_valid_int():
+			(b.get_parent() as Control).visible = bets.has(("d" if key.begins_with("do") else "c") + key.substr(2))
+		b.text = label + ("  (%d)" % amount if amount > 0 else "")
+		b.disabled = rolling
+	_craps_controls()
+
+
+func _craps_controls() -> void:
+	if _game != "craps":
+		return
+	_clear(_controls)
+	if str(state["phase"]) == "roll":
+		_controls.add_child(_label("Dice are out", 1.0, SOFT))
+		return
+	var bets: Dictionary = state["bets"]
+	var row := _row(_controls)
+	for v: int in CHIP_VALUES:
+		var on := v == _chip
+		row.add_child(_button(str(v), SUN if on else TEAL, INK if on else Color.WHITE, func() -> void:
+			_chip = v
+			_craps_controls.call_deferred()))
+	var low := _row(_controls)
+	low.add_child(_button("Undo", TEAL, Color.WHITE, func() -> void: client.act("undo"), state["canUndo"]))
+	low.add_child(_button("Tap a bet" if _taking else "Take down", SUN if _taking else TEAL, INK if _taking else Color.WHITE, func() -> void:
+		_taking = not _taking
+		_craps_controls.call_deferred(), not bets.is_empty()))
+	var table_has_bets := not bets.is_empty()
+	for other: Dictionary in state["others"]:
+		if not (other["bets"] as Dictionary).is_empty():
+			table_has_bets = true
+	var ready_now: bool = state["ready"]
+	var text := ("Rolling soon" if ready_now else "Roll") if state["shooter"] else ("Waiting" if ready_now else "Ready")
+	low.add_child(_button(text, CORAL, INK, func() -> void: client.act("roll"), table_has_bets and not ready_now))
 
 
 # ---------- slots ----------
