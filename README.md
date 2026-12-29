@@ -1,0 +1,35 @@
+# Saguaro casino
+
+Online multiplayer casino with play chips: blackjack, roulette, slots and Texas hold'em.
+One Node server runs the games, serves the web page and hands out a Godot add-on. It has no npm packages.
+
+## Put it live on Render
+
+New > Blueprint > pick this repo > Apply. `render.yaml` sets the plan, start command and a secret for signing balances.
+The page is then at your `onrender.com` link.
+
+Keep it at one instance: tables live in that server's memory.
+
+## Use it in Godot
+
+Open `https://your-link.onrender.com/godot.zip`. The add-on comes with your link filled in.
+Copy `addons` into the project (Godot 4.2 or later) and drag `addons/saguaro_casino/casino.tscn` into a scene.
+
+## Run and test
+
+    npm start        # http://localhost:10000
+    npm test         # hand ranks, payouts, chip accounting, two live players, restart recovery
+
+| File | What it holds |
+| --- | --- |
+| `public/engine.js` | Rules, shuffles, payouts, tables, house players |
+| `server.js`, `ws.js` | Web server, WebSocket, signed balances, add-on download |
+| `public/index.html` | Web client |
+| `godot/addons/saguaro_casino` | Godot client (`casino_client.gd`) and screens (`casino.gd`) |
+| `build_godot_art.js` | Rerun after changing the symbols in `index.html` |
+
+## Good to know
+
+- Balances are signed and kept by each player's browser or game, so they survive restarts. Someone could restore an older balance after a restart. That is fine for play chips and not for anything with value.
+- The slots jackpot goes back to 50,000 when the server restarts.
+- Render's free plan sleeps after about 15 minutes without traffic, and waking takes up to a minute.
