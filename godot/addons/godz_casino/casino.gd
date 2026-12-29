@@ -833,6 +833,16 @@ func _craps_tap(key: String) -> void:
 		client.act("bet", {"spot": key, "amount": _chip})
 
 
+func _craps_chip(value: int) -> void:
+	_chip = value
+	_craps_controls.call_deferred()
+
+
+func _toggle_take_down() -> void:
+	_taking = not _taking
+	_craps_controls.call_deferred()
+
+
 func _paint_craps(old: Dictionary) -> void:
 	var m := state
 	var phase := str(m["phase"])
@@ -885,14 +895,10 @@ func _craps_controls() -> void:
 	var row := _row(_controls)
 	for v: int in CHIP_VALUES:
 		var on := v == _chip
-		row.add_child(_button(str(v), SUN if on else TEAL, INK if on else Color.WHITE, func() -> void:
-			_chip = v
-			_craps_controls.call_deferred()))
+		row.add_child(_button(str(v), SUN if on else TEAL, INK if on else Color.WHITE, _craps_chip.bind(v)))
 	var low := _row(_controls)
 	low.add_child(_button("Undo", TEAL, Color.WHITE, func() -> void: client.act("undo"), state["canUndo"]))
-	low.add_child(_button("Tap a bet" if _taking else "Take down", SUN if _taking else TEAL, INK if _taking else Color.WHITE, func() -> void:
-		_taking = not _taking
-		_craps_controls.call_deferred(), not bets.is_empty()))
+	low.add_child(_button("Tap a bet" if _taking else "Take down", SUN if _taking else TEAL, INK if _taking else Color.WHITE, _toggle_take_down, not bets.is_empty()))
 	var table_has_bets := not bets.is_empty()
 	for other: Dictionary in state["others"]:
 		if not (other["bets"] as Dictionary).is_empty():
