@@ -29,5 +29,6 @@ function player(port, name, pass) {
   assert.equal((await player(10556, 'Cheat', fake).until((m) => m.t === 'welcome')).chips, 2000);
   const get = (u) => fetch('http://localhost:10556' + u); assert.equal((await get('/healthz')).status, 200); assert.equal((await get('/..%2fserver.js')).status, 404); assert.equal((await get('/%')).status, 404);
   const z = Buffer.from(await (await get('/godot.zip')).arrayBuffer()); assert.equal(z.readUInt32LE(0), 0x04034b50); require('fs').writeFileSync('/tmp/godot.zip', z);
+  const whole = Buffer.from(await (await get('/godot-project.zip')).arrayBuffer()); require('fs').writeFileSync('/tmp/godot-project.zip', whole);
   srv.kill(); console.log('ok: shared table, restart recovery, forged balance refused, add-on download'); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

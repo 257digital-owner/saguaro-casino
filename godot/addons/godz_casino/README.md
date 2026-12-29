@@ -13,7 +13,7 @@ Needs Godot 4.2 or later.
    casino.closed.connect(casino.queue_free)
    ```
 
-3. Press Play. It connects to https://YOUR-APP.onrender.com and shares tables with everyone on the web page.
+3. Press Play. It connects to https://saguaro-casino.onrender.com and shares tables with everyone on the web page.
 
 There is no plugin to switch on.
 

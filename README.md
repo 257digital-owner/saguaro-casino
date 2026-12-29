@@ -13,7 +13,9 @@ Keep it at one instance: tables live in that server's memory.
 
 ## Use it in Godot
 
-Open `https://your-link.onrender.com/godot.zip`. The add-on comes with your link filled in.
+For a project ready to open, download `https://your-link.onrender.com/godot-project.zip`, or import `godot/project.godot` from this repo.
+
+To add the tables to your own game, open `https://your-link.onrender.com/godot.zip`. Both come with your link filled in.
 Copy `addons` into the project (Godot 4.2 or later) and drag `addons/godz_casino/casino.tscn` into a scene.
 
 ## Run and test

@@ -6,10 +6,12 @@ signal closed
 signal chips_changed(chips: int)
 signal round_finished(game: String, net: int)
 
-@export var server_url: String = "https://YOUR-APP.onrender.com"
+@export var server_url: String = "https://saguaro-casino.onrender.com"
 @export var player_name: String = ""
 @export_enum("lobby", "blackjack", "roulette", "craps", "slots", "holdem") var start_game: String = "lobby"
 @export var show_close: bool = false
+## Adds a lobby button that opens the walk-around 3D arcade in the web browser
+@export var show_world: bool = false
 @export var font_size: int = 18
 
 const Art := preload("res://addons/godz_casino/art.gd")
@@ -317,6 +319,8 @@ func _on_lobby(m: Dictionary) -> void:
 		var tile := _button(text, colors[game], ink, func() -> void: client.join(game))
 		tile.custom_minimum_size = Vector2(0, 110)
 		grid.add_child(tile)
+	if show_world:
+		_body.add_child(_button("Open the 3D arcade in your browser", CORAL, INK, func() -> void: OS.shell_open(server_url)))
 	var row := _row(_controls)
 	var entry := LineEdit.new()
 	entry.placeholder_text = "Friend's table code"

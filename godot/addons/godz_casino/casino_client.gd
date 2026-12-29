@@ -7,7 +7,7 @@ extends Node
 ##     add_child(casino)
 ##     casino.state_changed.connect(func(s): print(s.game, " ", s.phase))
 ##     casino.welcomed.connect(func(_id, _name, _chips): casino.join("blackjack"))
-##     casino.open("https://YOUR-APP.onrender.com")
+##     casino.open("https://saguaro-casino.onrender.com")
 
 signal welcomed(id: String, player_name: String, chips: int)
 signal chips_changed(chips: int)

@@ -32,7 +32,7 @@ function zip(files) { // [{name, data}] to a standard .zip
   return Buffer.concat([...out, c, e]);
 }
 function walk(dir, base = '') {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => f.isDirectory() ? walk(path.join(dir, f.name), base + f.name + '/') : [{ name: base + f.name, data: fs.readFileSync(path.join(dir, f.name)) }]);
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((f) => !f.name.startsWith('.')).flatMap((f) => f.isDirectory() ? walk(path.join(dir, f.name), base + f.name + '/') : [{ name: base + f.name, data: fs.readFileSync(path.join(dir, f.name)) }]);
 }
 function liveUrl(req) {
   const host = /^[a-z0-9.-]+(:\d+)?$/i.test(req.headers.host || '') ? req.headers.host : 'localhost:' + PORT;
@@ -46,9 +46,11 @@ const server = http.createServer((req, res) => {
   const reply = (code, type, body, more) => { res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*', ...more }); res.end(req.method === 'HEAD' ? undefined : body); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, 'text/plain', 'Use GET');
   if (url === '/healthz') return reply(200, 'application/json', JSON.stringify({ ok: true, online: house.lobby().online }));
-  if (url === '/godot.zip') { // the add-on, with this server's own address already filled in
-    const files = walk(GODOT).map((f) => /\.(gd|md)$/.test(f.name) ? { ...f, data: Buffer.from(f.data.toString().replaceAll('https://YOUR-APP.onrender.com', liveUrl(req))) } : f);
-    return reply(200, 'application/zip', zip(files), { 'Content-Disposition': 'attachment; filename="godz_casino_godot.zip"', 'Cache-Control': 'no-store' });
+  if (url === '/godot.zip' || url === '/godot-project.zip') { // add-on alone, or a whole project, with this server's own address filled in
+    const whole = url === '/godot-project.zip', name = whole ? 'godz_casino_project.zip' : 'godz_casino_godot.zip';
+    const files = walk(GODOT).filter((f) => whole || f.name.startsWith('addons/'))
+      .map((f) => /\.(gd|md)$/.test(f.name) ? { ...f, data: Buffer.from(f.data.toString().replaceAll('https://saguaro-casino.onrender.com', liveUrl(req))) } : f);
+    return reply(200, 'application/zip', zip(files), { 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
   }
   const file = path.join(PUB, path.normalize(url === '/' ? '/index.html' : decodeURIComponent(url.replace(/%(?![0-9a-f]{2})/gi, '%25'))));
   if (!file.startsWith(PUB + path.sep)) return reply(404, 'text/plain', 'Not found');
