@@ -1,4 +1,4 @@
-// Saguaro casino server: web page, live tables over WebSocket, and the Godot add-on download.
+// The Godz Casino server: web page, live tables over WebSocket, and the Godot add-on download.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const { House } = require('./public/engine.js'), ws = require('./ws.js');
@@ -48,7 +48,7 @@ const server = http.createServer((req, res) => {
   if (url === '/healthz') return reply(200, 'application/json', JSON.stringify({ ok: true, online: house.lobby().online }));
   if (url === '/godot.zip') { // the add-on, with this server's own address already filled in
     const files = walk(GODOT).map((f) => /\.(gd|md)$/.test(f.name) ? { ...f, data: Buffer.from(f.data.toString().replaceAll('https://YOUR-APP.onrender.com', liveUrl(req))) } : f);
-    return reply(200, 'application/zip', zip(files), { 'Content-Disposition': 'attachment; filename="saguaro_casino_godot.zip"', 'Cache-Control': 'no-store' });
+    return reply(200, 'application/zip', zip(files), { 'Content-Disposition': 'attachment; filename="godz_casino_godot.zip"', 'Cache-Control': 'no-store' });
   }
   const file = path.join(PUB, path.normalize(url === '/' ? '/index.html' : decodeURIComponent(url.replace(/%(?![0-9a-f]{2})/gi, '%25'))));
   if (!file.startsWith(PUB + path.sep)) return reply(404, 'text/plain', 'Not found');
@@ -68,5 +68,5 @@ server.on('upgrade', (req, socket, head) => {
   live++;
   link = house.connect((m) => conn.send(JSON.stringify(m)), () => conn.close());
 });
-server.listen(PORT, '0.0.0.0', () => console.log('Saguaro is open on port ' + PORT));
+server.listen(PORT, '0.0.0.0', () => console.log('The Godz Casino is open on port ' + PORT));
 process.on('SIGTERM', () => { server.close(); setTimeout(() => process.exit(0), 500); });

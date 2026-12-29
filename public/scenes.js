@@ -1,0 +1,255 @@
+/* The casino's 3D scenes. Each takes the server's table state and arranges objects; the renderer animates the rest. */
+window.Scenes = function (V, E, onDeal) {
+'use strict';
+const G3 = window.GL3, TAU = Math.PI * 2, RED = new Set(E.RED);
+const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+const tex = (key, w, h, draw) => V.texture(key, () => cv(w, h, draw));
+const flat = (key, outline, y, box) => V.mesh(key, () => G3.face(outline, y, true, box));
+const circle = (r, n = 40, cx = 0, cz = 0) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i / n * TAU), cz + r * Math.sin(i / n * TAU)]);
+const slab = (key, w, d, h, r, o = {}) => { const out = () => G3.roundRect(w, d, r);
+  return [{ mesh: V.mesh(key + 't', () => G3.face(out(), h, true)), tex: o.top, color: o.color, gloss: o.gloss, glow: o.glow },
+    { mesh: V.mesh(key + 's', () => G3.wall(out(), 0, h)), color: o.side || o.color, gloss: o.gloss, glow: o.glow },
+    ...(o.bottom ? [{ mesh: V.mesh(key + 'b', () => G3.face(out(), 0, false)), tex: o.bottom }] : [])]; };
+const speckle = (x, w, h, n, a) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${a})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
+const SIGN = 'Shrikhand, "Cooper Black", Georgia, serif';
+
+// ---------- cards and chips ----------
+const suitPath = {}; for (const s of 'SHDC') suitPath[s] = [...document.getElementById(s).children].map((e) => e.cloneNode());
+function suit(x, s, px, py, size) {
+  x.save(); x.translate(px, py); x.scale(size / 24, size / 24);
+  for (const e of suitPath[s]) if (e.tagName === 'path') x.fill(new Path2D(e.getAttribute('d'))); else { x.beginPath(); x.arc(+e.getAttribute('cx'), +e.getAttribute('cy'), +e.getAttribute('r'), 0, TAU); x.fill(); }
+  x.restore();
+}
+const cardFace = (c) => tex('card' + c, 256, 364, (x, w, h) => {
+  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8cfbd'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6);
+  x.fillStyle = 'HD'.includes(c[1]) ? '#d23a2e' : '#16292b'; const r = c[0] === 'T' ? '10' : c[0];
+  x.font = `112px ${SIGN}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillText(r, 18, 108, 120); suit(x, c[1], 24, 122, 62); suit(x, c[1], 88, 190, 152);
+});
+const cardBack = () => tex('cardback', 256, 364, (x, w, h) => {
+  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c94835'; x.fillRect(16, 16, w - 32, h - 32);
+  x.save(); x.beginPath(); x.rect(16, 16, w - 32, h - 32); x.clip(); x.strokeStyle = '#ffffff55'; x.lineWidth = 4;
+  for (let i = -h; i < w + h; i += 24) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.moveTo(i, 0); x.lineTo(i - h, h); x.stroke(); }
+  x.restore(); x.fillStyle = '#ffc247'; x.beginPath(); x.arc(w / 2, h / 2, 48, 0, TAU); x.fill(); x.fillStyle = '#7d2417'; x.font = `60px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('G', w / 2, h / 2 + 4);
+});
+const SHOE = { x: 3.1, y: .5, z: -3, rz: Math.PI, ry: .5, s: .8 };
+/* code '??' lies face down; turning it over is a half roll about its long side */
+function card(key, code, pos, s, o = {}) {
+  const down = code === '??', fresh = !V.has(key);
+  const parts = slab('card', 1, 1.42, .016, .09, { top: down ? cardBack() : cardFace(code), color: '#ffffff', side: '#e9e1cf', bottom: cardBack(), gloss: .1 });
+  if (down) parts[0].tex = cardFace('AS');
+  const to = { ...pos, s, rz: (pos.rz || 0) + (down ? Math.PI : 0), y: pos.y + (down ? .016 * s : 0) };
+  V.put(key, parts, to, fresh && o.from !== false ? { from: o.from || SHOE, ms: 430, delay: o.delay || 0, arc: .8 } : { ms: 420, arc: .5 });
+  if (fresh && o.from !== false) onDeal(o.delay || 0);
+}
+const CHIPS = [[500, '#3a2230'], [100, '#e09a10'], [50, '#1d8a93'], [10, '#ff7a63'], [1, '#3f8f58']];
+const chipTop = (c) => tex('chip' + c, 128, 128, (x) => {
+  x.fillStyle = c; x.fillRect(0, 0, 128, 128); x.translate(64, 64); x.fillStyle = '#fff';
+  for (let i = 0; i < 6; i++) { x.rotate(TAU / 6); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 63, -.22, .22); x.fill(); }
+  x.fillStyle = c; x.beginPath(); x.arc(0, 0, 46, 0, TAU); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 34, 0, TAU); x.stroke();
+});
+const chipSide = (c) => tex('side' + c, 256, 8, (x) => { x.fillStyle = c; x.fillRect(0, 0, 256, 8); x.fillStyle = '#fff'; for (let i = 0; i < 6; i++) x.fillRect(i * 256 / 6 + 10, 0, 18, 8); });
+const chipParts = (c) => [{ mesh: V.mesh('chipf', () => G3.face(circle(.26, 24), .065, true)), tex: chipTop(c), gloss: .25 }, { mesh: V.mesh('chipw', () => G3.lathe([[.26, 0], [.26, .065]], 24)), tex: chipSide(c), gloss: .2 }];
+function stack(key, amount, x, z, from) { // a bet as real chips, biggest first
+  let left = amount, i = 0;
+  for (const [v, c] of CHIPS) while (left >= v && i < 14) { left -= v; const k = key + '_' + i + '_' + v;
+    V.put(k, chipParts(c), { x: x + Math.sin(i * 7.3) * .012, y: i * .066, z: z + Math.cos(i * 5.1) * .012, ry: i * 1.7 }, V.has(k) ? {} : { from: from || { x, y: 2.2, z: z + .8 }, delay: i * 45, ms: 330, arc: .25 }); i++; }
+}
+
+// ---------- room and tables ----------
+function floor() {
+  const t = tex('carpet', 512, 512, (x, w, h) => { x.fillStyle = '#3d1c26'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6b3038'; x.lineWidth = 7;
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { x.beginPath(); x.arc(i * 128, j * 128, 58, 0, TAU); x.stroke(); x.fillStyle = '#a5752f'; x.beginPath(); x.arc(i * 128 + 64, j * 128 + 64, 9, 0, TAU); x.fill(); } speckle(x, w, h, 9000, .09); });
+  V.put('floor', [{ mesh: flat('floor', [[-22, -22], [22, -22], [22, 22], [-22, 22]], 0), tex: t, gloss: 0, noShadow: true }], { y: -1.6 });
+}
+const felt = (key, draw) => tex(key, 1024, 1024, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, '#178088'); g.addColorStop(1, '#0a5359'); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 26000, .05); draw(x, w, h); });
+function table(key, outline, top) {
+  floor();
+  V.put('felt', [{ mesh: flat(key + 'f', outline, 0), tex: top, gloss: 0 }], { y: -.02 });
+  V.put('apron', [{ mesh: V.mesh(key + 'a', () => G3.wall(outline, -.55, 0)), color: '#4a2130', gloss: .2 }], {});
+  V.put('rail', [{ mesh: V.mesh(key + 'r', () => G3.sweep(outline, .26, 14, .72)), color: '#6b2a36', gloss: .45 }], { y: .02 });
+  V.put('trim', [{ mesh: V.mesh(key + 'm', () => G3.sweep(outline.map(([a, b]) => [a * .915, b * .915]), .022, 6)), color: '#d9a441', gloss: .7 }], {});
+  V.put('leg', [{ mesh: V.mesh('pedestal', () => G3.lathe([[1.7, -1.6], [1.5, -1.45], [.55, -1.3], [.45, -.5], [.9, -.4]], 32)), color: '#3a1a22', gloss: .3 }], {});
+}
+const arcText = (x, text, cx, cy, r, px) => { x.save(); x.font = `${px}px ${SIGN}`; x.textAlign = 'center'; const total = x.measureText(text).width / r; let a = Math.PI / 2 + total / 2;
+  for (const ch of text) { const w = x.measureText(ch).width / r; a -= w / 2; x.save(); x.translate(cx + r * Math.cos(a), cy + r * Math.sin(a)); x.rotate(a - Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); a -= w / 2; } x.restore(); };
+const shoeBox = (K) => { SHOE.z = -3 * K; V.put('shoe', slab('shoe', 1, 1.3, .55, .1, { color: '#2b1820', gloss: .6 }), { x: 3.1, z: -3 * K, ry: .5 }); V.put('shoec', slab('shoec', .7, .12, .38, .04, { color: '#fffaf0' }), { x: 2.85, z: -3 * K + .55, ry: .5 }); };
+
+// ---------- blackjack ----------
+const MATES = [[-2.85, .7], [-2.6, -1.25], [2.6, -1.25], [2.85, .7]];
+function blackjack(m, label) {
+  const K = Math.max(1, Math.min(1.35, .9 / (V.size()[0] / V.size()[1] || 1))), out = []; for (let i = 0; i <= 8; i++) out.push([4 - i, -3.9]); for (let i = 1; i < 40; i++) { const a = Math.PI - i / 40 * Math.PI; out.push([4 * Math.cos(a), -1 + 4.6 * Math.sin(a)]); } out.splice(9, 0, [-4, -2.4]); out.push([4, -1], [4, -2.4]); for (const p of out) p[1] *= K;
+  V.camera({ pitch: 1.02, fov: .62, at: [0, 0, 0], ext: 7, pts: [[-3.55, 0, -3.3 * K], [3.55, 0, -3.3 * K], [-3.55, 0, 1.6 * K], [3.55, 0, 1.6 * K], [0, 0, 3.55 * K], [0, .5, -3.75 * K]] });
+  V.begin();
+  table('bj' + K.toFixed(2), out, felt('felt-bj', (x) => { x.fillStyle = '#bfe0dd'; arcText(x, 'Blackjack pays 3 to 2', 512, 180, 420, 46); x.globalAlpha = .7; arcText(x, 'Dealer stands on 17', 512, 180, 490, 34); }));
+  shoeBox(K);
+  V.put('tray', slab('tray', 3, .7, .14, .08, { color: '#2b1820', gloss: .4 }), { z: -3.35 * K });
+  CHIPS.forEach(([, c], i) => { for (let k = 0; k < 4; k++) V.put(`bank${i}_${k}`, chipParts(c), { x: -1.2 + i * .6, y: .14 + k * .066, z: -3.35 * K, ry: k + i }); });
+  const nd = m.dealer.length;
+  m.dealer.forEach((c, i) => card('d' + i, c, { x: (i - (nd - 1) / 2) * Math.min(.95, 3.4 / nd), y: .28 + i * .006, z: -1.95 * K, rx: .38 }, 1, { delay: nd === 2 ? 250 + i * 480 : 0 }));
+  if (nd) label('dealer', `Dealer <b>${m.dealerTotal}</b>`, [0, 0, -1.95 * K + 1.05]);
+  const mine = m.seats[m.me], split = mine.hands.length;
+  mine.hands.forEach((h, k) => {
+    const cx = (k - (split - 1) / 2) * (split > 2 ? 1.55 : 2.2), s = split > 2 ? .72 : split > 1 ? .9 : 1.15, n = h.cards.length;
+    h.cards.forEach((c, i) => card(`m${k}_${i}`, c, { x: cx + (i - (n - 1) / 2) * s * Math.min(.55, 1.7 / n), y: .34 * s + i * .022, z: 1.08 * K - i * .06, rx: .48, ry: (i - (n - 1) / 2) * -.05 }, s, { delay: n === 2 && !i ? 0 : n === 2 ? 480 : 0 }));
+    stack('mb' + k, h.bet, cx, 2.7 * K);
+    const turn = m.turn?.seat === m.me && m.turn.hand === k;
+    label('mine' + k, `<b>${h.result || (h.soft && !h.done && h.total < 21 ? 'Soft ' : '') + h.total}</b> ${h.bet.toLocaleString('en-US')}`, [cx, 0, 2.1 * K], (turn ? 'act ' : '') + (h.net > 0 ? 'win' : h.net < 0 ? 'lose' : ''));
+  });
+  if (!split) { V.put('spot', [{ mesh: V.mesh('spot', () => G3.sweep(circle(.55, 40), .025, 6)), color: '#ffc247', gloss: .5 }], { z: 1.3 * K }); if (mine.bet) stack('mbet', mine.bet, 0, 1.3 * K);
+    label('yours', mine.bet ? `Your bet <b>${mine.bet.toLocaleString('en-US')}</b>` : 'Place your bet', [0, 0, 1.3 * K + .95]); }
+  let j = 0;
+  m.seats.forEach((s, i) => { if (!s || i === m.me) return; const [x, z0] = MATES[j++], z = z0 * K;
+    s.hands.slice(0, 2).forEach((h, k) => h.cards.forEach((c, q) => card(`o${i}_${k}_${q}`, c, { x: x + (q - (h.cards.length - 1) / 2) * .22 + k * .2, y: .02 + q * .016 + k * .05, z: z + k * .25 }, .55)));
+    const h = s.hands[0]; if (h || s.bet) stack('ob' + i, h ? h.bet : s.bet, x, z + .72);
+    label('seat' + i, `${esc(s.name)}<br><b>${h ? h.result || h.total : s.bet ? (s.ready ? 'Ready' : 'Betting') : 'Waiting'}</b>`, [x, 0, z - .95], m.turn?.seat === i ? 'act' : '');
+  });
+  V.end();
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+
+// ---------- hold'em ----------
+const SEATS = [[0, 3.55], [-2.55, 1.75], [-2.55, -1.75], [0, -3.55], [2.55, -1.75], [2.55, 1.75]];
+function holdem(m, label) {
+  const wide = V.size()[0] > V.size()[1] * 1.15, SP = wide ? [[0, 2.7], [-4, 1.6], [-4, -1.6], [0, -2.7], [4, -1.6], [4, 1.6]] : SEATS;
+  const hx = wide ? 5 : 3.2, hz = wide ? 3.2 : 4.3, r = Math.min(hx, hz), out = [];
+  for (let i = 0; i < 56; i++) { const a = i / 56 * TAU, c = Math.cos(a), s = Math.sin(a); out.push([(hx - r) * Math.sign(Math.round(c * 1e3)) + r * c, (hz - r) * Math.sign(Math.round(s * 1e3)) + r * s]); }
+  V.camera({ pitch: 1.14, fov: .55, at: [0, 0, 0], ext: 7.5, pts: [[-hx - .1, 0, 0], [hx + .1, 0, 0], [0, 0, -hz - .7], [0, 0, hz + .7], [-hx, 0, -hz * .55], [hx, 0, hz * .55]] });
+  V.begin();
+  table(wide ? 'hdw' : 'hd', out, felt('felt-hd' + wide, (x) => { x.fillStyle = '#bfe0dd'; x.globalAlpha = .35; x.textAlign = 'center'; x.font = `84px ${SIGN}`; x.save(); x.translate(512, 660); x.scale(hz / hx, 1); x.fillText('The Godz', 0, 0); x.restore(); }));
+  const deck = { x: wide ? 2.9 : 1.6, y: .1, z: wide ? -.9 : -1.6, rz: Math.PI, s: .6 };
+  for (let i = 0; i < 6; i++) V.put('deck' + i, slab('card', 1, 1.42, .016, .09, { top: cardBack(), color: '#ffffff', side: '#e9e1cf' }), { x: deck.x, y: i * .017, z: deck.z, s: .6 });
+  m.board.forEach((c, i) => card('b' + i, c, { x: (i - 2) * (wide ? .86 : .8), y: .2, z: 0, rx: .4 }, wide ? .84 : .8, { from: deck, delay: m.board.length === 3 ? i * 150 : 0 }));
+  if (m.pot) stack('pot', m.pot, wide ? -2.9 : -1.6, wide ? -.9 : -1.15);
+  const base = m.me < 0 ? 0 : m.me, won = new Map(m.wins.map((w) => [w.seat, w.amount]));
+  m.seats.forEach((s, i) => {
+    if (!s) return; const [x, z] = SP[(i - base + 6) % 6], mine = i === m.me, out2 = s.folded && m.phase !== 'wait';
+    const cs = mine ? .9 : .6, cz = z - (mine ? .2 : 0);
+    if (!out2 || mine) s.cards.forEach((c, k) => card(`s${i}_${k}`, c, { x: x + (k - .5) * cs * (mine ? .72 : .6), y: (mine ? .3 : .12) + k * .02, z: cz - (mine ? 0 : .1), rx: mine ? .5 : .3, ry: (k - .5) * -.14 }, cs, { from: deck, delay: k * 420 + ((i - m.button + 5) % 6) * 70 }));
+    if (s.bet) stack('bet' + i, s.bet, x * .56, z * .6);
+    const said = won.has(i) ? '+' + won.get(i).toLocaleString('en-US') : m.turn === i && !mine ? 'Thinking' : s.said;
+    label('hs' + i, `${esc(s.name)}${m.button === i && m.phase !== 'wait' ? ' <i>D</i>' : ''}<br><b>${s.stack.toLocaleString('en-US')}</b>${said ? '<br><small>' + esc(said) + '</small>' : ''}`, [x, 0, z + (mine ? .9 : .5)], (m.turn === i ? 'act ' : '') + (won.has(i) ? 'win ' : '') + (out2 ? 'out' : ''));
+  });
+  const w = m.wins[0], line = m.phase === 'show' && w ? (w.seat === m.me ? 'You win' : esc(m.seats[w.seat]?.name || 'Winner') + ' wins') + (w.hand ? ' with ' + w.hand.toLowerCase() : '') : m.hand;
+  label('pot', m.pot ? `Pot <b>${m.pot.toLocaleString('en-US')}</b>` : `Blinds ${m.blinds.join(' and ')}`, [0, 0, -.9]);
+  if (line) label('line', line, [0, 0, .95]);
+  V.end();
+}
+
+// ---------- roulette ----------
+const STEP = TAU / 37, wh = { turn: 0, ball: 0, out: 0 };
+const wheelTex = () => tex('wheelface', 1024, 1024, (x) => {
+  x.translate(512, 512); const R = 512 * 2.3 / 2.45;
+  E.WHEEL.forEach((n, i) => { const a = i * STEP - Math.PI / 2; x.fillStyle = n === 0 ? '#23804f' : RED.has(n) ? '#d23a2e' : '#1b2b2d'; x.beginPath(); x.arc(0, 0, 512, a - STEP / 2, a + STEP / 2); x.arc(0, 0, 250, a + STEP / 2, a - STEP / 2, true); x.fill();
+    x.save(); x.rotate(i * STEP); x.fillStyle = '#fff'; x.font = 'bold 44px "Familjen Grotesk", sans-serif'; x.textAlign = 'center'; x.fillText(n, 0, -R + 62); x.restore(); });
+  x.strokeStyle = '#ffc247'; x.lineWidth = 5; for (const r of [360, R - 2]) { x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); }
+});
+const wood = () => tex('wood', 512, 64, (x, w, h) => { x.fillStyle = '#7a3a2c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.strokeStyle = i % 2 ? '#5d2734aa' : '#a5583caa'; x.lineWidth = 1 + Math.random() * 3; const y = Math.random() * h; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(170, y + 8, 340, y - 8, 512, y); x.stroke(); } });
+function wheel(spinning) {
+  V.camera({ pitch: spinning ? .98 : .8, fov: .5, at: [0, 0, 0], ext: 4.6, pts: [[-3.15, .3, 0], [3.15, .3, 0], [0, .5, -3.15], [0, .3, 3.15], [2.23, .3, 2.23], [-2.23, .3, 2.23], [0, -.5, 3.15]] });
+  V.begin(); floor();
+  const gold = '#e3ae4c';
+  V.put('bowl', [{ mesh: V.mesh('bowl', () => G3.lathe([[2.75, -.9], [3.1, -.3], [3.15, .3], [3.02, .48], [2.86, .42], [2.6, .16], [2.34, .1]], 72)), tex: wood(), gloss: .6 }, { mesh: V.mesh('track', () => G3.lathe([[2.62, .175], [2.34, .1], [2.3, -.1]], 72)), color: '#4a2130', gloss: .5 }], {});
+  V.put('lip', [{ mesh: V.mesh('lip', () => G3.sweep(circle(3.02, 72), .07, 10)), color: gold, gloss: .9 }], { y: .48 });
+  V.put('rotor', [{ mesh: V.mesh('ring', () => G3.lathe([[2.3, .06], [1.2, .16]], 74, 2.45)), tex: wheelTex(), gloss: .3 },
+    { mesh: V.mesh('cone', () => G3.lathe([[1.2, .16], [1.12, .26], [.5, .46], [.2, .52], [0, .53]], 48)), color: '#a63b3a', gloss: .7 },
+    { mesh: V.mesh('hub', () => G3.lathe([[.3, .5], [.14, .66], [.09, .95], [.16, 1.05], [0, 1.14]], 24)), color: gold, gloss: .9 }], { ry: -wh.turn });
+  for (let i = 0; i < 37; i++) { const a = (i + .5) * STEP; V.put('fret' + i, slab('fret', .035, .55, .09, .012, { color: gold, gloss: .9 }), { x: Math.sin(a) * 1.5, y: .09, z: -Math.cos(a) * 1.5, ry: -a }, { parent: 'rotor' }); }
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4; V.put('arm' + i, slab('arm', .09, .75, .07, .03, { color: gold, gloss: .9 }), { x: Math.sin(a) * .48, y: .8, z: -Math.cos(a) * .48, ry: -a }, { parent: 'rotor' });
+    V.put('knob' + i, [{ mesh: V.mesh('knob', () => G3.sphere(.11)), color: gold, gloss: .9 }], { x: Math.sin(a) * .88, y: .84, z: -Math.cos(a) * .88 }, { parent: 'rotor' }); }
+  V.put('ball', [{ mesh: V.mesh('ball', () => G3.sphere(.115)), color: '#ffffff', gloss: 1 }], ballPose());
+  V.end();
+}
+const ballPose = (hop = 0) => { const r = 1.5 + wh.out * 1.02, y = .27 + wh.out * .08 + hop; return { x: Math.sin(wh.ball) * r, y, z: -Math.cos(wh.ball) * r }; };
+function roll(number, ms) {
+  const i = E.WHEEL.indexOf(number), a0 = wh.turn % TAU, a1 = a0 + 2 * TAU + Math.random() * TAU, b0 = wh.ball % TAU;
+  let b1 = a1 + i * STEP; while (b1 > b0 - 5 * TAU) b1 -= TAU;
+  const t0 = performance.now(), T = V.calm ? 1 : ms;
+  V.tick((now) => {
+    const rotor = V.node('rotor'), ball = V.node('ball'); if (!rotor || !ball) return false;
+    const k = Math.min(1, (now - t0) / T), e = 1 - (1 - k) ** 3;
+    wh.turn = a0 + (a1 - a0) * e; wh.ball = b0 + (b1 - b0) * e;
+    const d = Math.max(0, Math.min(1, (k - .55) / .3)); wh.out = 1 - d * d;
+    const hop = d > 0 && k < .95 ? Math.abs(Math.sin((k - .55) * 34)) * .34 * (1 - Math.min(1, (k - .55) / .4)) : 0;
+    rotor.pose.ry = rotor.to.ry = -wh.turn; Object.assign(ball.pose, ballPose(hop)); Object.assign(ball.to, ballPose(hop));
+    return k < 1;
+  });
+  wh.out = 1;
+}
+function rest(number) { if (number === null || number === undefined) return; wh.ball = wh.turn + E.WHEEL.indexOf(number) * STEP; wh.out = 0; }
+
+// ---------- slots ----------
+const D = TAU / 24, RAD = 1.05 / D, art = {}, reels = { a: [0, 0, 0, 0, 0], lines: [] };
+let onArt = () => {};
+const loaded = Promise.all([...document.querySelectorAll('symbol[id^=s]')].map((s) => new Promise((ok) => {
+  const img = new Image(); img.onload = () => { art[s.id.slice(1)] = img; ok(); }; img.onerror = ok;
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100">${s.innerHTML.replace(/<text[^]*?<\/text>/g, '')}</svg>`);
+}))).then(() => { V.retexture('strip'); onArt(); });
+const stripTex = (i) => tex('strip' + i, 170, 170 * 24, (x, w) => {
+  [...E.STRIPS[i]].forEach((s, j) => { const y = j * 170; const g = x.createLinearGradient(0, y, w, y); g.addColorStop(0, '#e8dfcb'); g.addColorStop(.3, '#fffaf0'); g.addColorStop(.7, '#fffaf0'); g.addColorStop(1, '#e8dfcb'); x.fillStyle = g; x.fillRect(0, y, w, 170);
+    if (art[s]) x.drawImage(art[s], 11, y + 11, 148, 148); if (s === 'W') { x.fillStyle = '#7d2417'; x.font = `38px ${SIGN}`; x.textAlign = 'center'; x.fillText('Wild', 85, y + 98); } });
+});
+const reelMesh = () => V.mesh('reel', () => { const n = 96, v = [], ix = [];
+  for (let k = 0; k <= n; k++) { const t = k / n, phi = -(t * 24 - .5) * D, s = Math.sin(phi), c = Math.cos(phi); for (const u of [0, 1]) v.push(u - .5, RAD * s, RAD * c, 0, s, c, u, t); }
+  for (let k = 0; k < n; k++) { const a = k * 2; ix.push(a, a + 2, a + 3, a, a + 3, a + 1); } return { v, ix }; });
+const stopFor = (i, col) => { const s = E.STRIPS[i]; for (let k = 0; k < 24; k++) if (col.every((c, r) => s[(k + r) % 24] === c)) return k; return 0; };
+const angle = (stop) => -(stop + 1) * D;
+function slots(grid) {
+  V.camera({ pitch: .06, fov: .42, at: [0, 0, RAD], ext: 8, pts: [[-3.55, 2.45, RAD], [3.55, 2.45, RAD], [-3.55, -2.6, RAD + .6], [3.55, -2.6, RAD + .6]] });
+  V.begin();
+  const red = '#ff7a63', dk = '#3a1a22', gold = '#e3ae4c';
+  V.put('wall', [{ mesh: V.mesh('wall', () => G3.face([[-14, -14], [14, -14], [14, 14], [-14, 14]], 0, true)), color: '#0c5a60', gloss: 0 }], { rx: Math.PI / 2, z: -1.5 });
+  for (let i = 0; i < 5; i++) { if (grid && !reels.busy) reels.a[i] = angle(stopFor(i, grid[i])); V.put('reel' + i, [{ mesh: reelMesh(), tex: stripTex(i), gloss: .12, noShadow: true, clip: 1.75 }], { x: (i - 2) * 1.07, rx: reels.a[i] }, { ms: 1 }); V.node('reel' + i).pose.rx = reels.a[i]; }
+  const z = RAD + .08;
+  const bar = (key, w, h, x, y, color, depth = .5, gl = .5) => V.put(key, slab(key.replace(/\d+$/, ''), w, depth, h, .12, { color, gloss: gl }), { x, y: y - h / 2, z: z - .1 });
+  bar('top', 6.3, .72, 0, 2.0, red); bar('bot', 6.3, .72, 0, -2.0, red); bar('sidel', .4, 3.3, -2.92, 0, red); bar('sider', .4, 3.3, 2.92, 0, red);
+  bar('sill', 6.6, .22, 0, -2.45, gold, .9, .8);
+  for (let i = 0; i < 4; i++) bar('sep' + i, .05, 3.3, (i - 1.5) * 1.07, 0, gold, .12, .9);
+  let b = 0; const bulb = (x, y) => { const k = b++; V.put('bulb' + k, [{ mesh: V.mesh('bulb', () => G3.sphere(.085, 10, 8)), color: '#ffe9a8', glow: () => reels.party ? (Math.floor(performance.now() / 140 + k) % 2 ? 1 : .1) : .75, noShadow: true }], { x, y, z: z + .2 }); };
+  for (let i = 0; i <= 14; i++) { bulb(-3 + i * 6 / 14, 2.0); bulb(-3 + i * 6 / 14, -2.0); } for (let i = 1; i < 8; i++) { bulb(-2.92, -1.65 + i * .41); bulb(2.92, -1.65 + i * .41); }
+  V.put('stem', slab('stem', .14, .14, 1.9, .06, { color: '#cfd8da', gloss: 1 }), { x: 3.33, y: -.9, z: z - .2 });
+  V.put('grip', [{ mesh: V.mesh('grip', () => G3.sphere(.27)), color: '#d23a2e', gloss: 1 }], { x: 3.33, y: reels.busy ? -.2 : 1.12, z: z - .2 }, { ms: 250 });
+  reels.lines.forEach((l, q) => { for (let i = 0; i < l.n - 1; i++) { const p = (k) => [(k - 2) * 1.07, (1 - E.LINES[l.line][k]) * 1.04], [x0, y0] = p(i), [x1, y1] = p(i + 1);
+    V.put(`win${q}_${i}`, slab('wl' + Math.abs(y1 - y0).toFixed(2), Math.hypot(x1 - x0, y1 - y0), .07, .07, .03, { color: '#e2412f', glow: .7 }), { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: z + .25, rz: Math.atan2(y1 - y0, x1 - x0) }, { ms: 1 }); } });
+  V.end();
+}
+function reelSpin() {
+  reels.busy = true; reels.lines = []; reels.party = false; V.drop('win'); reels.land = null;
+  let last = performance.now();
+  V.tick((now) => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; let moving = false;
+    for (let i = 0; i < 5; i++) {
+      const n = V.node('reel' + i); if (!n) return void (reels.busy = false) || false;
+      const L = reels.land?.[i];
+      if (!L) { reels.a[i] += dt * 14; moving = true; }
+      else { const k = Math.max(0, Math.min(1, (now - L.t0) / L.ms)); if (k < 1) moving = true; const e = 1 - (1 - k) ** 2; reels.a[i] = L.from + (L.to - L.from) * e + Math.sin(k * Math.PI) * .03; if (k >= 1 && !L.done) { L.done = true; L.hit(); } }
+      n.pose.rx = n.to.rx = reels.a[i];
+    }
+    if (!moving) reels.busy = false; return moving;
+  });
+}
+function reelLand(grid, hit) { // returns how long until the last reel stops
+  const now = performance.now(); let end = 0;
+  reels.land = grid.map((col, i) => { const ms = V.calm ? 1 : 800 + i * 280, from = reels.a[i]; let to = angle(stopFor(i, col));
+    const speed = 14, need = from + speed * ms / 1000 / 2; to += Math.ceil((need - to) / TAU) * TAU; end = Math.max(end, ms); return { from, to, t0: now, ms, hit }; });
+  return end;
+}
+function reelWins(wins, party, grid) { reels.busy = false; reels.lines = wins; reels.party = party; slots(grid); if (party) { const t0 = performance.now(); V.tick((now) => { if (now - t0 > 3500) reels.party = false; return reels.party; }); } }
+function reelStop() { reels.busy = false; reels.land = null; }
+
+// ---------- lobby ----------
+function lobby() {
+  V.camera({ pitch: .62, fov: .55, at: [0, 0, 0], ext: 6, pts: [[-3.2, 0, 0], [3.2, 0, 0], [0, 1.4, -1.6], [0, 0, 2.1]] });
+  V.begin(); floor();
+  const out = circle(3.6, 56).map(([x, z]) => [x * 1.1, z * .72]);
+  table('lob', out, felt('felt-lobby', () => {}));
+  ['AS', 'KH', 'QS', 'JD'].forEach((c, i) => card('hero' + i, c, { x: -.75 + i * .5, y: .03 + i * .03, z: .5 + Math.abs(i - 1.5) * .12, ry: (1.5 - i) * .2 }, 1.45, { from: false }));
+  [[-2.4, .1, 650], [-1.85, -.6, 1500], [2.2, -.35, 2600], [2.5, .55, 330], [1.6, -1.05, 900]].forEach(([x, z, v], i) => stack('lob' + i, v, x, z, { x, y: 0, z }));
+  V.put('die1', slab('die', .55, .55, .55, .09, { color: '#fffaf0', top: pips(5), gloss: .5 }), { x: -1.6, z: 1.25, ry: .5 });
+  V.put('die2', slab('die', .55, .55, .55, .09, { color: '#fffaf0', top: pips(3), gloss: .5 }), { x: 1.75, z: 1.15, ry: -.35 });
+  V.end();
+}
+const pips = (n) => tex('pips' + n, 128, 128, (x) => { x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d23a2e'; for (const [a, b] of { 3: [[32, 32], [64, 64], [96, 96]], 5: [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]] }[n]) { x.beginPath(); x.arc(a, b, 12, 0, TAU); x.fill(); } });
+
+document.fonts?.ready.then(() => { for (const p of ['card', 'felt', 'wheelface', 'strip']) V.retexture(p); onArt(); });
+return { blackjack, holdem, wheel, roll, rest, slots, reelSpin, reelLand, reelWins, reelStop, lobby, loaded, repaint: (f) => { onArt = f; } };
+};

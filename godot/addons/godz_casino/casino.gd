@@ -12,7 +12,7 @@ signal round_finished(game: String, net: int)
 @export var show_close: bool = false
 @export var font_size: int = 18
 
-const Art := preload("res://addons/saguaro_casino/art.gd")
+const Art := preload("res://addons/godz_casino/art.gd")
 const DEEP := Color("07383d")
 const FELT := Color("0c5a60")
 const RAIL := Color("052a2e")
@@ -30,7 +30,7 @@ const REDS: Array[int] = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30,
 const CHIP_VALUES: Array[int] = [10, 50, 100, 500]
 const LINE_BETS: Array[int] = [1, 2, 5, 10, 25, 50, 100]
 
-var client: SaguaroClient
+var client: GodzClient
 var state: Dictionary = {}
 
 var _tex: Dictionary = {}
@@ -77,7 +77,7 @@ func _ready() -> void:
 		if img.load_svg_from_string(Art.SVG[id], zoom) == OK:
 			_tex[id] = ImageTexture.create_from_image(img)
 	_build_frame()
-	client = SaguaroClient.new()
+	client = GodzClient.new()
 	add_child(client)
 	client.welcomed.connect(_on_welcomed)
 	client.lobby_changed.connect(_on_lobby)
@@ -121,7 +121,7 @@ func _build_frame() -> void:
 	_leave = _button("Leave", TEAL, Color.WHITE, func() -> void: client.leave())
 	_leave.size_flags_horizontal = Control.SIZE_FILL
 	row.add_child(_leave)
-	_title = _label("Saguaro", 1.35)
+	_title = _label("The Godz", 1.35)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_title.clip_text = true
@@ -294,7 +294,7 @@ func _on_lobby(m: Dictionary) -> void:
 	_painted = ""
 	_deadline = 0
 	_leave.visible = false
-	_title.text = "Saguaro"
+	_title.text = "The Godz"
 	_code.text = "%d online" % _num(m.get("online"))
 	_chips.text = _money(client.chips) + " chips"
 	_clear(_body)
@@ -776,7 +776,7 @@ class ReelView extends Control:
 func _build_slots() -> void:
 	_reels = []
 	_pot = _label("", 1.9, SUN)
-	_body.add_child(_label("Jackpot for five saguaros", 1.0, SOFT))
+	_body.add_child(_label("Jackpot for five cacti", 1.0, SOFT))
 	_body.add_child(_pot)
 	var cabinet := _panel(CORAL, 14, 20)
 	cabinet.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -2,7 +2,7 @@
   "name": "saguaro-casino",
   "version": "1.0.0",
   "private": true,
-  "description": "Online multiplayer play-chip casino with a web client and a Godot 4 add-on",
+  "description": "The Godz Casino: online multiplayer play-chip casino with a web client and a Godot 4 add-on",
   "main": "server.js",
   "scripts": { "start": "node server.js", "test": "node test/engine.test.js && node test/online.test.js" },
   "engines": { "node": ">=22.2" }

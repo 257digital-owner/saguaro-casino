@@ -1,12 +1,12 @@
-# Saguaro casino for Godot
+# The Godz Casino for Godot
 
 Needs Godot 4.2 or later.
 
 1. Copy the `addons` folder into your Godot project folder.
-2. Drag `addons/saguaro_casino/casino.tscn` into a scene, or add it from code:
+2. Drag `addons/godz_casino/casino.tscn` into a scene, or add it from code:
 
    ```gdscript
-   var casino = preload("res://addons/saguaro_casino/casino.tscn").instantiate()
+   var casino = preload("res://addons/godz_casino/casino.tscn").instantiate()
    add_child(casino)
    casino.closed.connect(casino.queue_free)
    ```
@@ -15,7 +15,7 @@ Needs Godot 4.2 or later.
 
 There is no plugin to switch on.
 
-## Settings on the SaguaroCasino node
+## Settings on the GodzCasino node
 
 - `server_url`: the live link
 - `player_name`: leave empty for a guest name
@@ -28,7 +28,7 @@ There is no plugin to switch on.
 - `round_finished(game, net)`: what the player won or lost
 - `closed`
 
-To draw your own tables, use `SaguaroClient` in `casino_client.gd`. The server decides every card and payout, so nothing in the game build can change a balance.
+To draw your own tables, use `GodzClient` in `casino_client.gd`. The server decides every card and payout, so nothing in the game build can change a balance.
 
 On Android, turn on the Internet permission in the export settings.
 Render's free plan sleeps after a quiet spell, so the first connection can take about a minute.

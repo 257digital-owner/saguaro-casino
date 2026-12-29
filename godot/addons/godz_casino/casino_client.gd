@@ -1,9 +1,9 @@
-class_name SaguaroClient
+class_name GodzClient
 extends Node
-## Connection to a Saguaro casino server. Use it alone to build your own casino screens,
+## Connection to a Godz Casino server. Use it alone to build your own casino screens,
 ## or use casino.tscn, which already has them.
 ##
-##     var casino := SaguaroClient.new()
+##     var casino := GodzClient.new()
 ##     add_child(casino)
 ##     casino.state_changed.connect(func(s): print(s.game, " ", s.phase))
 ##     casino.welcomed.connect(func(_id, _name, _chips): casino.join("blackjack"))
@@ -24,7 +24,7 @@ var phrases: Array = []
 var online := false
 
 var _url := ""
-var _save := "user://saguaro_casino.cfg"
+var _save := "user://godz_casino.cfg"
 var _pass := ""
 var _ws: WebSocketPeer = null
 var _greeted := false

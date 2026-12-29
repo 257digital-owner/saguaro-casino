@@ -1,4 +1,4 @@
-/* Saguaro casino engine: every rule, shuffle and payout lives here.
+/* The Godz Casino engine: every rule, shuffle and payout lives here.
    The Node server runs it for online play. The web page can also run it by itself for solo practice.
    Play chips only. Nothing here buys, sells or cashes out anything. */
 (function (root, make) {

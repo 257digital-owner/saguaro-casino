@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Saguaro casino</title>
-<meta name="claude:search" content="A play-chip casino called Saguaro with blackjack, roulette, a five-reel slot machine and Texas hold'em. Players sit at open tables or share a four-letter code for a private one. Styled as a desert roadside casino at dusk, in teal, coral and marigold. No real money.">
+<title>The Godz Casino</title>
+<meta name="claude:search" content="A play-chip casino called The Godz Casino with blackjack, roulette, a five-reel slot machine and Texas hold'em. Players sit at open tables or share a four-letter code for a private one. Styled as a desert roadside casino at dusk, in teal, coral and marigold. No real money.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07383d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,7 +42,7 @@ header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2
 </style>
 <header>
   <button class="ib" id="back" aria-label="Leave table" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <h2 class="sign" id="title">Saguaro</h2>
+  <h2 class="sign" id="title">The Godz</h2>
   <button class="ib" id="talk" aria-label="Say something" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4.500 4v-4H4z"/></svg></button>
   <button id="code" aria-label="Table code. Tap to invite friends" hidden></button>
   <button class="ib" id="help" aria-label="How this game pays" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.600 9.500a2.500 2.500 0 1 1 3.600 2.300c-.8.4-1.200.9-1.200 1.700M12 16.600v.1"/></svg></button>
@@ -80,7 +80,7 @@ header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2
 .two .pill{margin-top:12px}
 </style>
 <main id="lobby">
-  <svg id="scene" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A roadside sign reading Saguaro Casino in the desert at dusk">
+  <svg id="scene" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A roadside sign reading The Godz Casino in the desert at dusk">
     <defs>
       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8563f"/><stop offset=".62" stop-color="#ff9a62"/><stop offset="1" stop-color="#ffd07a"/></linearGradient>
       <linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f6d74"/><stop offset="1" stop-color="#084248"/></linearGradient>
@@ -96,7 +96,7 @@ header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2
     <path d="M196 92q0-26 26-26h356q26 0 26 26v86q0 26-26 26H222q-26 0-26-26z" fill="#2a1a24" transform="translate(7 9)"/>
     <path d="M196 92q0-26 26-26h356q26 0 26 26v86q0 26-26 26H222q-26 0-26-26z" fill="url(#bd)"/>
     <path id="bulbs" d="M208 96q0-18 18-18h348q18 0 18 18v78q0 18-18 18H226q-18 0-18-18z" fill="none" stroke="#ffe08a" stroke-width="7.500" stroke-linecap="round" stroke-dasharray="0 17.300"/>
-    <text x="400" y="163" text-anchor="middle" font-family="Shrikhand,Cooper Black,Georgia,serif" font-size="82" fill="#fff8e8" textLength="330" lengthAdjust="spacingAndGlyphs">Saguaro</text>
+    <text x="400" y="163" text-anchor="middle" font-family="Shrikhand,Cooper Black,Georgia,serif" font-size="82" fill="#fff8e8" textLength="330" lengthAdjust="spacingAndGlyphs">The Godz</text>
     <path d="M304 214h192l34 27-34 27H304z" fill="#2a1a24" transform="translate(5 6)"/><path d="M304 214h192l34 27-34 27H304z" fill="#ffc247"/>
     <text x="404" y="252" text-anchor="middle" font-family="Shrikhand,Cooper Black,Georgia,serif" font-size="32" fill="#5d2734">Casino</text>
     <use href="#cac" x="0" y="0" transform="translate(150 372) scale(1.25)"/><use href="#cac" transform="translate(664 356) scale(.95)"/><use href="#cac" transform="translate(236 340) scale(.5)"/>
@@ -161,6 +161,24 @@ header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2
 <div id="toast" role="status" hidden></div>
 </div>
 
+<style>
+/* 3D views */
+.view{position:relative;width:100%;height:100%;overflow:hidden}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-50%);background:#052a2ed9;border-radius:12px;padding:3px 9px;font-size:14px;line-height:1.25;text-align:center;white-space:nowrap;border:2px solid transparent}
+.lb b{color:var(--sun);font-variant-numeric:tabular-nums}.lb small{font-size:13px}
+.lb i{font-style:normal;background:#fff;color:var(--ink);border-radius:50%;padding:0 5px;font-size:12px;font-weight:700}
+.lb.act{border-color:var(--sun)}.lb.win{background:var(--sun);color:var(--ink)}.lb.win b{color:var(--ink)}.lb.lose{background:#5d2734}.lb.out{opacity:.55}
+#lb-line{max-width:74%;white-space:normal}
+.over{position:absolute;left:0;right:0;top:8px;text-align:center;pointer-events:none;padding:0 12px}
+.over .big{text-shadow:0 3px 8px #000a}
+.d3 .whl{height:172px;display:block}.d3.rl{grid-template-rows:auto 1fr}.d3.spin{grid-template-rows:1fr}.d3.spin .whl{height:100%}
+.d3 .past{z-index:2}.d3 .call{position:absolute;left:0;right:0;bottom:0;text-shadow:0 2px 8px #000}
+@media(min-width:820px){.d3.rl,.d3.rl.spin{grid-template:1fr/1fr 1fr}.d3 .whl,.d3.spin .whl{height:100%;min-height:300px;display:block}}
+.d3s{height:100%;display:flex;flex-direction:column}.d3s .view{flex:1;min-height:180px}.d3s .pot{padding-top:8px}
+#lobby .view{height:clamp(230px,40vh,420px);background:linear-gradient(#e8563f,#ff9a62 60%,#3d1c26)}
+#lobby .view h1{position:absolute;left:0;right:0;top:10px;text-align:center;font:400 clamp(44px,13vw,76px)/1 var(--sign);text-shadow:0 4px 0 #5d2734;pointer-events:none;z-index:1}
+</style>
 <style>
 /* blackjack */
 .bj{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 12px 12px;gap:8px}
@@ -260,6 +278,8 @@ dialog code{overflow-wrap:anywhere;font-size:15px;background:#16292b12;padding:2
 </defs></svg>
 
 <script src="engine.js"></script>
+<script src="gl.js"></script>
+<script src="scenes.js"></script>
 <script>
 {
 'use strict';
@@ -297,7 +317,7 @@ function hear(m) {
   if (m.pass) store.set(SOLO ? 'solo' : 'pass', m.pass);
   if (m.t === 'welcome') { me = { id: m.id, name: m.name, chips: m.chips }; phrases = m.phrases; bank(m.chips); toast(''); if (S) { S = null; } if (wantCode) { send({ t: 'join', code: wantCode }); wantCode = null; } }
   else if (m.t === 'me') { me.name = m.name; bank(m.chips); if (lobby) paintLobby(); }
-  else if (m.t === 'lobby') { lobby = m; S = null; show(false); paintLobby(); }
+  else if (m.t === 'lobby') { const fresh3d = S !== null || !$('hero3d') || !V?.has('hero0'); lobby = m; S = null; show(false); paintLobby(); if (fresh3d) lobby3d(); }
   else if (m.t === 'state') state(m);
   else if (m.t === 'spin') G.slots.spun(m);
   else if (m.t === 'say') say(m);
@@ -339,7 +359,7 @@ function show(inGame) {
   document.querySelector('header').classList.toggle('playing', inGame); if (!inGame) $('talk').hidden = true;
   $('lobby').hidden = inGame; $('game').hidden = !inGame;
   for (const k of ['back', 'help', 'code']) $(k).hidden = !inGame; if (SOLO) $('code').hidden = true;
-  if (!inGame) { $('title').textContent = 'Saguaro'; $('stage')._h = $('ctl')._h = null; me.hold = false; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
+  if (!inGame) { $('title').textContent = 'The Godz'; $('stage')._h = $('ctl')._h = null; me.hold = false; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
 }
 function state(m) {
   const first = !S || S.code !== m.code; if (first) { seen.clear(); $('stage')._h = $('ctl')._h = null; $('says').textContent = ''; G[m.game].open?.(m); }
@@ -348,6 +368,23 @@ function state(m) {
   timer(m.game === 'blackjack' && m.phase === 'dealer' ? 0 : m.left, m.phase + JSON.stringify(m.turn ?? ''));
 }
 const act = (a, o) => send({ t: 'act', a, ...o });
+
+/* ---------- 3D: used whenever the browser can draw it, otherwise the flat tables above ---------- */
+let V = null, T = null;
+try { V = window.GL3?.create(); if (V) T = window.Scenes(V, E, (d) => setTimeout(snd.card, d)); } catch (e) { console.error("3D off: " + (e.stack || e)); V = null; }
+const labels = new Map(); let layer = null;
+function view(el) { V.mount(el); if (!layer) { layer = document.createElement('div'); layer.className = 'labels'; } if (layer.parentNode !== el) el.append(layer); }
+function clearLabels() { labels.clear(); if (layer) layer.textContent = ''; }
+function place() { for (const l of labels.values()) { const [x, y] = V.project(l.at), w = V.size()[0], half = l.el.offsetWidth / 2; l.el.style.left = Math.max(half + 3, Math.min(w - half - 3, x)) + 'px'; l.el.style.top = y + 'px'; } }
+function labelled(el, draw) {
+  view(el); const used = new Set();
+  const lab = (key, h, at, cls = '') => { let l = labels.get(key); if (!l) { l = { el: document.createElement('div') }; l.el.id = 'lb-' + key; labels.set(key, l); layer.append(l.el); } used.add(key); l.at = at; l.el.className = 'lb ' + cls; html(l.el, h); };
+  const run = () => { used.clear(); draw(lab); for (const [k, l] of labels) if (!used.has(k)) { l.el.remove(); labels.delete(k); } requestAnimationFrame(place); };
+  labelled.again = run; run();
+}
+if (V) { V.onResize(() => { if (S && (S.game === 'holdem' || S.game === 'blackjack')) labelled.again?.(); else place(); }); T.repaint(() => { if (S && (S.game === 'holdem' || S.game === 'blackjack')) labelled.again?.(); else if (S?.game === 'slots' && !G.slots.busy) T.slots(G.slots.grid); else if (!S && $('hero3d')) T.lobby(); else V.dirty(); }); }
+function stage3d() { if (!$('stage')._h) { $('stage').innerHTML = '<div class="view"><div class="over"></div></div>'; $('stage')._h = '3d'; V.clear(); clearLabels(); } return $('stage').firstChild; }
+function lobby3d() { if (!V) return; if (!$('hero3d')) { const d = document.createElement('div'); d.id = 'hero3d'; d.className = 'view'; d.innerHTML = '<h1>The Godz Casino</h1>'; $('scene').replaceWith(d); } V.clear(); clearLabels(); view($('hero3d')); T.lobby(); }
 
 /* ---------- games ---------- */
 const G = {};
@@ -366,7 +403,10 @@ G.blackjack = {
       : `<div class="mine"><div class="betspot${bet ? ' has' : ''}">${m.phase === 'bet' ? (bet ? `<div>${n(bet)}<small>${mine.ready ? 'Ready' : 'Your bet'}</small></div>` : '<small>Place<br>your bet</small>') : '<small>Next<br>hand</small>'}</div></div>`;
     const mid = m.phase === 'pay' && mine.net !== null ? `<p class="big">${mine.net > 0 ? 'You win ' + n(mine.net) : mine.net < 0 ? 'Dealer takes ' + n(-mine.net) : 'Push. Bet returned'}</p>`
       : `<svg class="arc" viewBox="0 0 520 92" aria-hidden="true"><path id="ap" d="M20 18Q260 96 500 18" fill="none"/><path d="M20 32Q260 112 500 32M20 6Q260 78 500 6" fill="none" stroke="#7fc4c266" stroke-width="2"/><text font-size="25"><textPath href="#ap" startOffset="50%" text-anchor="middle">Blackjack pays 3 to 2. Dealer stands on 17</textPath></text></svg>`;
-    html($('stage'), `<div class="bj"><div class="top">${m.dealer.length ? hand(m.dealer, 'd') + `<p style="margin-top:7px">Dealer <span class="tag">${m.dealerTotal}</span></p>` : '<div style="padding-top:26px" class="note">' + (m.left ? 'Cards are out when the bar runs down, or when everyone taps Deal.' : 'Tap chips to bet, then Deal.') + '</div>'}</div>${mid}${mineHtml}
+    if (V) {
+      const box = stage3d(); labelled(box, (lab) => T.blackjack(m, lab));
+      html(box.querySelector('.over'), m.phase === 'pay' && mine.net !== null ? mid : m.dealer.length ? '' : `<p class="note">${m.left ? 'Cards are out when the bar runs down, or when everyone taps Deal.' : 'Tap chips to bet, then Deal.'}</p>`);
+    } else html($('stage'), `<div class="bj"><div class="top">${m.dealer.length ? hand(m.dealer, 'd') + `<p style="margin-top:7px">Dealer <span class="tag">${m.dealerTotal}</span></p>` : '<div style="padding-top:26px" class="note">' + (m.left ? 'Cards are out when the bar runs down, or when everyone taps Deal.' : 'Tap chips to bet, then Deal.') + '</div>'}</div>${mid}${mineHtml}
       ${SOLO ? '' : `<div class="mates">${others.map(([s, i]) => s ? `<div class="${m.turn?.seat === i ? 'act' : ''}"><span class="nm">${esc(s.name)}</span>${s.hands.length ? s.hands.slice(0, 2).map((h, k) => hand(h.cards, 'o' + i + k + '_') + `<span class="tag ${cls(h)}">${lab(h)}</span>`).join('') : s.bet ? `<span class="tag">${n(s.bet)}</span>${s.ready ? 'Ready' : 'Betting'}` : 'Waiting'}</div>` : '<div class="empty">Open seat</div>').join('')}</div>`}</div>`);
     let c;
     if (m.phase === 'bet') {
@@ -405,6 +445,7 @@ G.roulette = {
     if (old?.phase === 'bet' && m.phase === 'spin') { if (Object.keys(m.bets).length) this.last = { ...m.bets }; this.log = []; }
     if (!$('stage')._h) html($('stage'), `<div class="rl"><div class="whl">${wheel()}<div class="past" id="past"></div><div class="call" id="call" hidden></div></div><div class="brd">${CELLS.map(([k, l, r, c, h]) => `<button data-spot="${k}" class="${h}" style="grid-row:${r};grid-column:${c}">${l}<span class="ex"></span></button>`).join('')}</div></div>`);
     const root = document.querySelector('.rl'), res = m.phase === 'result'; root.classList.toggle('spin', m.phase !== 'bet');
+    if (V) { root.classList.add('d3'); const box = root.querySelector('.whl'); box.querySelector('svg.w')?.remove(); const made = V.canvas.parentNode !== box || !V.has('rotor'); if (made) { V.clear(); clearLabels(); } view(box); if (made || old?.phase !== m.phase) { if (made && res) T.rest(m.number); T.wheel(m.phase !== 'bet'); } }
     $('past').hidden = m.phase !== 'bet'; $('call').hidden = m.phase === 'bet';
     html($('past'), m.past.slice(0, 11).map((k) => `<i class="${hue(k)}">${k}</i>`).join(''));
     if (m.phase === 'spin' && old?.phase !== 'spin') this.roll(m);
@@ -419,12 +460,13 @@ G.roulette = {
       : m.phase === 'result' ? `<div class="row"><button class="btn go" data-a="next">Next spin</button></div>` : `<p class="note">${Object.keys(m.bets).length ? n(Object.values(m.bets).reduce((a, b) => a + b, 0)) + ' chips riding' : 'You can bet on the next spin'}</p>`);
   },
   roll(m) {
-    const T = Math.max(600, m.left - 500), i = E.WHEEL.indexOf(m.number), rot = $('rot'), orb = $('orb'), ball = $('ball'), o = 'transform-origin:150px 150px';
+    if (V) { const ms = Math.max(600, m.left - 500); T.roll(m.number, ms); if (!calm) for (let t = 0; t < ms * .9;) { setTimeout(snd.tick, t); t += 70 + (t / ms) ** 2 * 420; } return; }
+    const dur = Math.max(600, m.left - 500), i = E.WHEEL.indexOf(m.number), rot = $('rot'), orb = $('orb'), ball = $('ball'), o = 'transform-origin:150px 150px';
     rot.style = o; orb.style = o; const a0 = this.ang % 360, a1 = a0 + 720 + Math.random() * 360, b0 = this.oa % 360, end = a1 + i * 360 / 37; let b1 = end; while (b1 > b0 - 1800) b1 -= 360;
-    this.ang = a1; this.oa = b1; const f = { duration: calm ? 1 : T, easing: 'cubic-bezier(.15,.55,.25,1)', fill: 'forwards' };
+    this.ang = a1; this.oa = b1; const f = { duration: calm ? 1 : dur, easing: 'cubic-bezier(.15,.55,.25,1)', fill: 'forwards' };
     rot.animate([{ transform: `rotate(${a0}deg)` }, { transform: `rotate(${a1}deg)` }], f); orb.animate([{ transform: `rotate(${b0}deg)` }, { transform: `rotate(${b1}deg)` }], f);
-    ball.animate([{ transform: 'translateY(-54px)' }, { transform: 'translateY(-54px)', offset: .55, easing: 'ease-in' }, { transform: 'translateY(-8px)', offset: .7, easing: 'ease-out' }, { transform: 'translateY(-22px)', offset: .77, easing: 'ease-in' }, { transform: 'translateY(0)', offset: .85 }, { transform: 'translateY(0)' }], { duration: calm ? 1 : T, fill: 'forwards' });
-    if (!calm) for (let k = 0, t = 0; t < T * .9; k++) { setTimeout(snd.tick, t); t += 70 + (t / T) ** 2 * 420; }
+    ball.animate([{ transform: 'translateY(-54px)' }, { transform: 'translateY(-54px)', offset: .55, easing: 'ease-in' }, { transform: 'translateY(-8px)', offset: .7, easing: 'ease-out' }, { transform: 'translateY(-22px)', offset: .77, easing: 'ease-in' }, { transform: 'translateY(0)', offset: .85 }, { transform: 'translateY(0)' }], { duration: calm ? 1 : dur, fill: 'forwards' });
+    if (!calm) for (let k = 0, t = 0; t < dur * .9; k++) { setTimeout(snd.tick, t); t += 70 + (t / dur) ** 2 * 420; }
   },
   push(b) { this.my = b; this.at = Date.now(); snd.chip(); act('bets', { bets: b }); this.draw({ ...S, ready: false }, S); },
   spot(k) { if (S.phase !== 'bet') return; const had = Object.values(S.bets).reduce((a, b) => a + b, 0); if (this.total() + chip > me.chips + had) return toast('You don’t have enough chips for that bet.'); this.log.push({ ...this.my }); this.push({ ...this.my, [k]: (this.my[k] || 0) + chip }); },
@@ -435,7 +477,8 @@ G.slots = {
   bet: +store.get('line') || 5, grid: null, busy: false,
   open(m) { this.grid ||= E.spinReels(); this.busy = false; me.hold = false; this.free = m.free; if (m.free) this.bet = m.line; this.msg = m.free ? `<p class="big">${m.free} free spins left</p>` : '<p class="note" style="padding-top:18px">Three or more alike from the left pays, on ten lines.</p>'; },
   draw(m) {
-    if (!$('stage')._h) { html($('stage'), `<div class="sl"><div class="pot">Jackpot for five saguaros<b id="pot"></b></div><div class="cab"><div class="reels">${this.grid.map((c) => `<div class="reel"><div>${c.map(sym).join('')}</div></div>`).join('')}<div class="shade"></div><svg id="ln" viewBox="0 0 100 60" preserveAspectRatio="none"></svg></div></div><div id="sm"></div><p class="feed" id="feed"></p></div>`); $('sm').innerHTML = this.msg; }
+    if (V && !$('stage')._h) { $('stage').innerHTML = `<div class="d3s"><div class="pot">Jackpot for five cacti<b id="pot"></b></div><div class="view"></div><div id="sm"></div><p class="feed" id="feed"></p></div>`; $('stage')._h = '3d'; $('sm').innerHTML = this.msg; V.clear(); clearLabels(); T.reelStop(); view(document.querySelector('.d3s .view')); T.slots(this.grid); }
+    if (!$('stage')._h) { html($('stage'), `<div class="sl"><div class="pot">Jackpot for five cacti<b id="pot"></b></div><div class="cab"><div class="reels">${this.grid.map((c) => `<div class="reel"><div>${c.map(sym).join('')}</div></div>`).join('')}<div class="shade"></div><svg id="ln" viewBox="0 0 100 60" preserveAspectRatio="none"></svg></div></div><div id="sm"></div><p class="feed" id="feed"></p></div>`); $('sm').innerHTML = this.msg; }
     $('pot').textContent = n(m.pot); const f = m.feed[0]; $('feed').textContent = f ? `${f.name} ${f.award ? 'won free spins' : (f.jackpot ? 'hit the jackpot for ' : 'just won ') + n(f.win)}` : m.others.length ? 'Playing alongside ' + m.others.slice(0, 3).map((o) => o.name).join(', ') : ''; this.ctl();
   },
   ctl() {
@@ -447,9 +490,11 @@ G.slots = {
     if (a === 'less' || a === 'more') { this.bet = L[Math.max(0, Math.min(L.length - 1, i + (a === 'more' ? 1 : -1)))]; store.set('line', this.bet); snd.chip(); return this.ctl(); }
     if (a === 'spin' && !this.busy) this.go();
   },
-  go() { clearTimeout(this.auto); this.busy = true; if (!this.free) bank(me.chips - this.bet * 10); me.hold = true; this.ctl(); act('spin', { line: this.bet }); clearTimeout(this.bail); this.bail = setTimeout(() => { if (this.busy) { this.busy = false; me.hold = false; this.ctl(); } }, 6000); },
+  go() { clearTimeout(this.auto); this.busy = true; if (V) { T.reelSpin(); T.slots(null); } if (!this.free) bank(me.chips - this.bet * 10); me.hold = true; this.ctl(); act('spin', { line: this.bet }); clearTimeout(this.bail); this.bail = setTimeout(() => { if (this.busy) { this.busy = false; me.hold = false; if (V) { T.reelStop(); T.slots(this.grid); } this.ctl(); } }, 6000); },
   spun(m) {
-    if (!S || S.game !== 'slots') return; clearTimeout(this.bail); me.later = m.chips; $('ln').innerHTML = ''; $('sm').innerHTML = m.wasFree ? `<p class="big">Free spin</p>` : '';
+    if (!S || S.game !== 'slots') return; clearTimeout(this.bail); me.later = m.chips; $('sm').innerHTML = m.wasFree ? `<p class="big">Free spin</p>` : '';
+    if (V) { this.grid = m.grid; const end = T.reelLand(m.grid, snd.stop); setTimeout(() => this.done(m, null), end + 80); return; }
+    $('ln').innerHTML = '';
     const reels = [...document.querySelectorAll('.reel')], old = this.grid; this.grid = m.grid; let end = 0;
     reels.forEach((r, i) => {
       const pad = calm ? 0 : 12 + i * 5, mid = Array.from({ length: pad }, () => E.STRIPS[i][Math.random() * 24 | 0]), all = [...m.grid[i], ...mid, ...old[i]], d = r.firstChild; d.innerHTML = all.map(sym).join('');
@@ -460,7 +505,8 @@ G.slots = {
   },
   done(m, reels) {
     if (!S || S.game !== 'slots') return; this.busy = false; this.free = m.free; me.hold = false; bank(m.chips); $('pot').textContent = n(m.pot);
-    if (m.wins.length) {
+    if (V) T.reelWins(m.wins, !!(m.jackpot || m.award || m.win >= m.line * 100), m.grid);
+    else if (m.wins.length) {
       const lit = new Set(); m.wins.forEach((w) => { for (let i = 0; i < w.n; i++) lit.add(i + '_' + E.LINES[w.line][i]); });
       reels.forEach((r, i) => [...r.firstChild.children].slice(0, 3).forEach((s, k) => s.classList.toggle('dim', !lit.has(i + '_' + k))));
       $('ln').innerHTML = m.wins.map((w) => `<polyline points="${E.LINES[w.line].slice(0, w.n).map((r, i) => `${10 + i * 20},${10 + r * 20}`).join(' ')}" fill="none" stroke="#fff" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><polyline points="${E.LINES[w.line].slice(0, w.n).map((r, i) => `${10 + i * 20},${10 + r * 20}`).join(' ')}" fill="none" stroke="#e2412f" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join('');
@@ -482,7 +528,8 @@ G.holdem = {
       const line = won.has(i) ? '+' + n(m.wins.find((w) => w.seat === i).amount) : m.turn === i && !mine ? 'Thinking' : s.allin && m.phase !== 'show' ? 'All in' : s.said;
       return `<div class="st${mine ? ' me' : ''}${m.turn === i ? ' act' : ''}${out ? ' out' : ''}${won.has(i) ? ' won' : ''}" style="left:${x}%;top:${y}%"><div class="cs">${out && !mine ? '' : s.cards.map((c, k) => pc(c, 's' + i + k)).join('')}</div><div class="pl"><b>${esc(s.name)}</b><span>${n(s.stack)}</span>${s.bot ? ' house' : ''}${m.button === i && m.phase !== 'wait' ? '<i class="dl" style="font-style:normal" aria-label="Dealer button">D</i>' : ''}</div><div class="sd">${esc(line || '')}</div></div>${s.bet ? `<div class="bt" style="left:${bx}%;top:${by}%"><i class="chip v100"></i>${n(s.bet)}</div>` : ''}`; }).join('');
     const w = m.wins[0], text = m.phase === 'show' && w ? (w.seat === m.me ? 'You win' : esc(m.seats[w.seat]?.name || 'Winner') + ' wins') + (w.hand ? ' with ' + w.hand.toLowerCase() : '') : m.hand;
-    html($('stage'), `<div class="hd"><div class="oval"></div><div class="mid"><span class="tag">${m.pot ? 'Pot ' + n(m.pot) : `Blinds ${m.blinds.join(' and ')}`}</span><div class="bdc">${[0, 1, 2, 3, 4].map((i) => m.board[i] ? pc(m.board[i], 'b' + i) : '<span class="slot"></span>').join('')}</div><p style="font-weight:600;min-height:22px;padding:0 20%">${text}</p></div>${seats}</div>`);
+    if (V) { const box = stage3d(); labelled(box, (lab) => T.holdem(m, lab)); }
+    else html($('stage'), `<div class="hd"><div class="oval"></div><div class="mid"><span class="tag">${m.pot ? 'Pot ' + n(m.pot) : `Blinds ${m.blinds.join(' and ')}`}</span><div class="bdc">${[0, 1, 2, 3, 4].map((i) => m.board[i] ? pc(m.board[i], 'b' + i) : '<span class="slot"></span>').join('')}</div><p style="font-weight:600;min-height:22px;padding:0 20%">${text}</p></div>${seats}</div>`);
     const L = m.legal; if (L && !old?.legal) { this.sizing = false; this.to = L.min; snd.turn(); }
     if (old && m.phase === 'show' && old.phase !== 'show') won.has(m.me) ? snd.win() : 0; else if (old && m.pot > old.pot) snd.chip();
     this.ctl();
@@ -534,8 +581,8 @@ const RULES = {
   roulette: '<table><tr><th>Bet</th><th>Pays</th></tr><tr><td>One number</td><td>35 to 1</td></tr><tr><td>Dozen or column</td><td>2 to 1</td></tr><tr><td>Red, black, odd, even, 1–18, 19–36</td><td>1 to 1</td></tr></table><p>Single-zero wheel. When 0 lands, every outside bet loses. The house keeps 2.7% on average.</p><p>Small dots show where other players have bet. Up to 5,000 a spin.</p>',
   holdem: '<ul><li>Two cards of your own, five shared. Best five-card hand wins.</li><li>No limit. Blinds are 10 and 20.</li><li>You sit down with up to 1,000 chips and take your stack with you when you leave.</li><li>House players fill in when the table is short. They see only their own cards.</li><li>Miss two turns in a row and your seat opens up.</li></ul>'
 };
-$('help').onclick = () => dlg(`<h2>${NAMES[S.game]}</h2>` + (S.game === 'slots' ? `<p>Pays for each chip on a line, left to right. Ten lines play on every spin.</p><table><tr><th></th><th>3</th><th>4</th><th>5</th></tr>${['J', '7', 'H', 'D', 'T', 'C'].map((s) => `<tr><td>${sym(s)}</td>${E.PAY[s].map((p) => `<td>${p ? n(p) : 'Jackpot'}</td>`).join('')}</tr>`).join('')}</table><ul><li>The sun is wild on the middle three reels.</li><li>Three moons anywhere give ${E.FREE_SPINS} free spins.</li><li>Five natural saguaros win the jackpot, in proportion to your bet. A 1,000 spin takes all of it. With a sun helping, they pay 1,000.</li><li>Over the long run it returns ${(E.slotsReturn().total * 100).toFixed(1)}% of what’s bet.</li></ul>` : RULES[S.game]));
-$('gd').onclick = () => dlg(`<h2>Use this in Godot</h2>${SOLO ? '<p>Once the server is live, its own copy of this page offers the add-on with your link already filled in.</p>' : `<ol><li>Download the add-on and unzip it into your project folder (Godot 4.2 or later).</li><li>Drag <code>addons/saguaro_casino/casino.tscn</code> into any scene.</li><li>Press Play. It connects to this server.</li></ol><p>Server address, already filled in:<br><code>${esc(location.origin)}</code></p><a class="btn go" style="display:grid;place-items:center;text-decoration:none" href="/godot.zip" download>Download the add-on</a>`}`);
+$('help').onclick = () => dlg(`<h2>${NAMES[S.game]}</h2>` + (S.game === 'slots' ? `<p>Pays for each chip on a line, left to right. Ten lines play on every spin.</p><table><tr><th></th><th>3</th><th>4</th><th>5</th></tr>${['J', '7', 'H', 'D', 'T', 'C'].map((s) => `<tr><td>${sym(s)}</td>${E.PAY[s].map((p) => `<td>${p ? n(p) : 'Jackpot'}</td>`).join('')}</tr>`).join('')}</table><ul><li>The sun is wild on the middle three reels.</li><li>Three moons anywhere give ${E.FREE_SPINS} free spins.</li><li>Five natural cacti win the jackpot, in proportion to your bet. A 1,000 spin takes all of it. With a sun helping, they pay 1,000.</li><li>Over the long run it returns ${(E.slotsReturn().total * 100).toFixed(1)}% of what’s bet.</li></ul>` : RULES[S.game]));
+$('gd').onclick = () => dlg(`<h2>Use this in Godot</h2>${SOLO ? '<p>Once the server is live, its own copy of this page offers the add-on with your link already filled in.</p>' : `<ol><li>Download the add-on and unzip it into your project folder (Godot 4.2 or later).</li><li>Drag <code>addons/godz_casino/casino.tscn</code> into any scene.</li><li>Press Play. It connects to this server.</li></ol><p>Server address, already filled in:<br><code>${esc(location.origin)}</code></p><a class="btn go" style="display:grid;place-items:center;text-decoration:none" href="/godot.zip" download>Download the add-on</a>`}`);
 connect();
 }
 </script>

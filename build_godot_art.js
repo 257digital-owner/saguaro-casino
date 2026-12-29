@@ -6,4 +6,4 @@ for (const [, id, box, body] of html.matchAll(/<symbol id="(\w+)" viewBox="([^"]
   if (/'/.test(clean)) throw new Error('quote in ' + id);
   out += `\t"${id}": '<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${box}"${id.length === 1 ? ' fill="#fff"' : ''}>${clean}</svg>',\n`;
 }
-fs.writeFileSync(__dirname + '/godot/addons/saguaro_casino/art.gd', out + '}\n');
+fs.writeFileSync(__dirname + '/godot/addons/godz_casino/art.gd', out + '}\n');
