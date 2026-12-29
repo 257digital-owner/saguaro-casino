@@ -14,6 +14,38 @@ assert.equal(E.bjValue(['AS', 'TH', '9D']).total, 20);
 assert.equal(E.rouletteReturn({ n17: 10, black: 20, d2: 30 }, 17), 360 + 40 + 90);
 assert.equal(E.rouletteReturn({ red: 10, even: 10, low: 10, c3: 10 }, 0), 0);
 for (const k of E.SPOTS) { let t = 0; for (let n = 0; n < 37; n++) t += E.rouletteReturn({ [k]: 1 }, n); assert.equal(t, 36, k); } // every bet returns 36/37
+// Craps: exact long-run return of every bet, worked out over all 36 throws with the real settling code
+{
+  const rolls = []; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) rolls.push([a, b]);
+  const STAKE = 360000, ids = new Map(), states = []; // every position the bets can reach, then solved by repeating until it settles
+  const visit = (bets, point) => {
+    const key = JSON.stringify([bets, point]); if (ids.has(key)) return ids.get(key);
+    const id = states.push({ now: 0, to: [], v: 0 }) - 1; ids.set(key, id);
+    for (const [a, b] of rolls) { const r = E.crapsRoll(bets, point, a, b); states[id].now += r.back / 36; if (Object.keys(r.bets).length) states[id].to.push(visit(r.bets, r.point)); }
+    return id;
+  };
+  const value = (bets, point) => { // chips expected back from these bets if they ride until decided
+    const id = visit(bets, point);
+    for (let i = 0; i < 600; i++) for (const x of states) x.v = x.now + x.to.reduce((t, k) => t + states[k].v, 0) / 36;
+    return states[id].v;
+  };
+  const near = (got, want, what) => assert(Math.abs(got - want) < 1e-4, what + ' returns ' + got + ', not ' + want);
+  near(value({ pass: STAKE }, 0) / STAKE, 1 - 7 / 495, 'pass line');
+  near(value({ dp: STAKE }, 0) / STAKE, 1 - 3 / 220 * 36 / 35, 'don’t pass');
+  near(value({ come: STAKE }, 4) / STAKE, 1 - 7 / 495, 'come');
+  near(value({ dc: STAKE }, 4) / STAKE, 1 - 3 / 220 * 36 / 35, 'don’t come');
+  for (const p of E.POINTS) { // odds bets carry no house edge at all
+    const flat = value({ pass: STAKE }, p); near((value({ pass: STAKE, po: STAKE }, p) - flat) / STAKE, 1, 'odds on ' + p);
+    const dont = value({ dp: STAKE }, p); near((value({ dp: STAKE, dpo: STAKE }, p) - dont) / STAKE, 1, 'lay odds on ' + p);
+    near((value({ ['c' + p]: STAKE, ['co' + p]: STAKE }, 4) - value({ ['c' + p]: STAKE }, 4)) / STAKE, 1, 'come odds on ' + p);
+  }
+  const one = (spot, point) => rolls.reduce((t, [a, b]) => { const r = E.crapsRoll({ [spot]: STAKE }, point, a, b); return t + r.back + (r.bets[spot] || 0); }, 0) / 36 / STAKE;
+  near(one('field', 6), 1 - 2 / 36, 'field'); near(one('any7', 6), 30 / 36, 'any seven'); near(one('craps', 6), 32 / 36, 'any craps'); near(one('yo', 6), 32 / 36, 'eleven');
+  near(one('p6', 4), 1 - 1 / 216, 'place six'); near(one('p4', 6), 1 - 1 / 60, 'place four');
+  assert.deepEqual(E.crapsRoll({ pass: 10, p6: 12 }, 0, 3, 4), { back: 20, bets: { p6: 12 }, point: 0 }); // place bets are off on the come-out
+  assert.deepEqual(E.crapsRoll({ come: 10, c6: 10, co6: 50 }, 4, 3, 3), { back: 130, bets: { c6: 10 }, point: 4 });
+  assert.equal(E.crapsLimit('po', { pass: 10 }, 6), 50); assert.equal(E.crapsLimit('pass', {}, 6), 0); assert.equal(E.crapsLimit('c6', {}, 4), 0);
+}
 const r = E.slotsReturn(); assert(r.total > 0.94 && r.total < 0.96, 'slots return ' + r.total);
 { let inn = 0, out = 0; const n = 400000; for (let i = 0; i < n; i++) { inn += 10; out += E.scoreGrid(E.spinReels()).wins.reduce((a, w) => a + w.pay, 0); } console.log('slots exact', r.total.toFixed(4), 'line-only simulated', (out / inn).toFixed(3), 'vs', r.line.toFixed(3)); }
 
@@ -51,10 +83,11 @@ const stop = realNow() + 12000;
     const s = c.s, say = (m) => c.link.recv(m), d = R(100);
     if (d < 1) { c.link.close(); open(c); continue; }
     if (d < 3) { say({ t: 'leave' }); c.s = null; continue; }
-    if (!s || d < 5) { say({ t: 'join', game: pick(['blackjack', 'roulette', 'slots', 'holdem', 'holdem']), private: d === 4 }); continue; }
+    if (!s || d < 5) { say({ t: 'join', game: pick(['blackjack', 'roulette', 'craps', 'slots', 'holdem', 'holdem']), private: d === 4 }); continue; }
     if (s.chips < 100) say({ t: 'refill' });
     if (s.game === 'blackjack') { say({ t: 'act', a: 'bet', amount: pick([10, 50, 25, 0, 1e9, -5]) }); say({ t: 'act', a: pick(['deal', 'next']) }); if (s.options.length) say({ t: 'act', a: pick(s.options) }); }
     if (s.game === 'roulette') { say({ t: 'act', a: 'bets', bets: { [pick(E.SPOTS)]: pick([10, 20, 300]), red: 5 } }); say({ t: 'act', a: pick(['spin', 'next']) }); }
+    if (s.game === 'craps') { say({ t: 'act', a: pick(['bet', 'bet', 'bet', 'down', 'undo']), spot: pick(E.CRAPS_SPOTS), amount: pick([10, 50, 1e9, -1]) }); say({ t: 'act', a: 'roll' }); }
     if (s.game === 'slots') say({ t: 'act', a: 'spin', line: pick(E.LINE_BETS) });
     if (s.game === 'holdem') { say({ t: 'act', a: 'buy' }); say({ t: 'act', a: 'next' }); if (s.legal) { const L = s.legal; say({ t: 'act', a: pick(['fold', 'check', 'call', 'call', 'raise']), to: pick([L.min, L.max, L.min + 7]) }); } }
     if (d > 97) say({ t: 'act', a: 'bets', bets: { __proto__x: 5, constructor: 5 } }), say({ t: 'join', game: 'constructor' }), say({ t: 'join', code: { x: 1 } }), say(null), say({ t: 'act' });

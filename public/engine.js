@@ -96,6 +96,86 @@
     return back;
   }
 
+  // ---------- craps ----------
+  // Spots: pass, dp (don't pass), po/dpo (their odds), come, dc (don't come), c4..c10 and co4..co10 (come bets that
+  // have travelled, and their odds), d4..d10 and do4..do10 (the same for don't come), p4..p10 (place), h4..h10 (hard
+  // ways), field, any7, craps, yo.
+  const POINTS = [4, 5, 6, 8, 9, 10];
+  const TRUE_ODDS = { 4: [2, 1], 5: [3, 2], 6: [6, 5], 8: [6, 5], 9: [3, 2], 10: [2, 1] };
+  const PLACE_PAYS = { 4: [9, 5], 5: [7, 5], 6: [7, 6], 8: [7, 6], 9: [7, 5], 10: [9, 5] };
+  const ODDS_TIMES = { 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3 }, LAY_TIMES = 6;
+  const CRAPS_SPOTS = ['pass', 'dp', 'po', 'dpo', 'come', 'dc', 'field', 'any7', 'craps', 'yo', 'h4', 'h6', 'h8', 'h10',
+    ...POINTS.flatMap((n) => ['p' + n, 'c' + n, 'co' + n, 'd' + n, 'do' + n])];
+  // The most that may sit on a spot, or 0 when it can't be bet right now
+  function crapsLimit(spot, bets, point) {
+    if (spot === 'pass' || spot === 'dp') return point ? 0 : 1000;
+    if (spot === 'come' || spot === 'dc') return point ? 1000 : 0;
+    if (spot === 'po') return point ? (bets.pass || 0) * ODDS_TIMES[point] : 0;
+    if (spot === 'dpo') return point ? (bets.dp || 0) * LAY_TIMES : 0;
+    if (spot === 'field') return 1000;
+    if (['any7', 'craps', 'yo', 'h4', 'h6', 'h8', 'h10'].includes(spot)) return 200;
+    const n = +spot.replace(/^\D+/, '');
+    if (!POINTS.includes(n)) return 0;
+    if (spot === 'p' + n) return 1200;
+    if (spot === 'co' + n) return (bets['c' + n] || 0) * ODDS_TIMES[n];
+    if (spot === 'do' + n) return (bets['d' + n] || 0) * LAY_TIMES;
+    return 0; // c and d spots are only reached by a come bet travelling there
+  }
+  const crapsLocked = (spot, point) => (spot === 'pass' && point > 0) || /^c\d/.test(spot); // contract bets stay until decided
+  // One roll. Returns what goes back to the player's chips, the bets left on the felt, and the new point.
+  function crapsRoll(bets, point, a, b) {
+    const s = a + b, hard = a === b, keep = {}; let back = 0;
+    const add = (k, v) => { keep[k] = (keep[k] || 0) + v; };
+    const paid = (stake, [num, den]) => Math.floor(stake * num / den);
+    const win = (stake, odds) => { back += stake + paid(stake, odds); }; // bet comes down
+    for (const k in bets) {
+      const v = bets[k], n = +k.replace(/^\D+/, '');
+      if (k === 'field') { if ([2, 3, 4, 9, 10, 11, 12].includes(s)) win(v, s === 2 || s === 12 ? [2, 1] : [1, 1]); }
+      else if (k === 'any7') { if (s === 7) win(v, [4, 1]); }
+      else if (k === 'craps') { if (s === 2 || s === 3 || s === 12) win(v, [7, 1]); }
+      else if (k === 'yo') { if (s === 11) win(v, [15, 1]); }
+      else if (k === 'pass') {
+        if (point ? s === point : s === 7 || s === 11) win(v, [1, 1]);
+        else if (point ? s !== 7 : ![2, 3, 12].includes(s)) add(k, v);
+      } else if (k === 'dp') {
+        if (point ? s === 7 : s === 2 || s === 3) win(v, [1, 1]);
+        else if (point ? s !== point : s !== 7 && s !== 11) add(k, v); // a come-out 12 is a push: the bet just stays
+      } else if (k === 'po') { if (s === point) win(v, TRUE_ODDS[point]); else if (s !== 7) add(k, v); }
+      else if (k === 'dpo') { if (s === 7) win(v, [TRUE_ODDS[point][1], TRUE_ODDS[point][0]]); else if (s !== point) add(k, v); }
+      else if (k === 'come') {
+        if (s === 7 || s === 11) win(v, [1, 1]);
+        else if (POINTS.includes(s)) add('c' + s, v);
+      } else if (k === 'dc') {
+        if (s === 2 || s === 3) win(v, [1, 1]);
+        else if (s === 12) add(k, v);
+        else if (POINTS.includes(s)) add('d' + s, v);
+      } else if (k === 'p' + n) { // place bets are off on the come-out
+        if (point && s === n) { back += paid(v, PLACE_PAYS[n]); add(k, v); }
+        else if (!(point && s === 7)) add(k, v);
+      } else if (k === 'h' + n) { // so are the hard ways
+        if (!point) add(k, v);
+        else if (s === n && hard) { back += v * (n === 4 || n === 10 ? 7 : 9); add(k, v); }
+        else if (s !== n && s !== 7) add(k, v);
+      } else if (k === 'c' + n) { if (s === n) win(v, [1, 1]); else if (s !== 7) add(k, v); }
+      else if (k === 'co' + n) { // come odds are off on the come-out, and are handed back if their bet is decided then
+        if (!point && (s === n || s === 7)) back += v;
+        else if (s === n) win(v, TRUE_ODDS[n]);
+        else if (s !== 7) add(k, v);
+      } else if (k === 'd' + n) { if (s === 7) win(v, [1, 1]); else if (s !== n) add(k, v); }
+      else if (k === 'do' + n) { if (s === 7) win(v, [TRUE_ODDS[n][1], TRUE_ODDS[n][0]]); else if (s !== n) add(k, v); }
+    }
+    let next = point;
+    if (!point && POINTS.includes(s)) next = s; else if (point && (s === point || s === 7)) next = 0;
+    return { back, bets: keep, point: next };
+  }
+  function crapsCall(point, a, b) {
+    const s = a + b, word = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][s];
+    if (!point) return s === 7 || s === 11 ? word + ', a winner' : s === 2 || s === 3 || s === 12 ? word + ', craps' : 'The point is ' + s;
+    if (s === point) return word + ', the point is made';
+    if (s === 7) return 'Seven out';
+    return word + (POINTS.includes(s) && a === b && s !== 5 && s !== 9 ? ' the hard way' : '');
+  }
+
   // ---------- slots ----------
   // J saguaro, 7 seven, H horseshoe, D dice, T star, C cherries, W sun (wild, reels 2-4), S moon (free spins)
   const STRIPS = [
@@ -372,6 +452,98 @@
     }
   }
 
+  class Craps extends Table {
+    constructor(...a) { super(...a); this.game = 'craps'; this.max = 8; this.phase = 'bet'; this.point = 0; this.dice = [3, 4]; this.shooter = null; this.bets = new Map(); this.logs = new Map(); this.ready = new Set(); this.nets = new Map(); this.call = ''; this.past = []; this.rolls = 0; }
+    sit(p) { this.shooter ||= p.id; }
+    of(id) { return this.bets.get(id) || {}; }
+    sum(id) { return Object.values(this.of(id)).reduce((a, b) => a + b, 0); }
+    held(p) { return this.sum(p.id); }
+    put(id, bets) { if (Object.keys(bets).length) this.bets.set(id, bets); else this.bets.delete(id); }
+    pass() { const ids = [...this.ids], i = ids.indexOf(this.shooter); this.shooter = ids[(i + 1) % ids.length] ?? null; }
+    unsit(p) {
+      let b = { ...this.of(p.id) }, point = this.point;
+      // Dice already in the air count. Leaving must never be a way to dodge them.
+      if (this.phase === 'roll') { const r = crapsRoll(b, point, ...this.dice); p.chips += r.back; b = r.bets; point = r.point; }
+      for (const k in b) if (!crapsLocked(k, point)) { p.chips += b[k]; delete b[k]; }
+      for (let i = 0; i < 500 && Object.keys(b).length; i++) { // contract bets are rolled out to a finish, so leaving changes no odds
+        const r = crapsRoll(b, point, 1 + rnd(6), 1 + rnd(6)); p.chips += r.back; b = r.bets; point = r.point;
+      }
+      this.bets.delete(p.id); this.logs.delete(p.id); this.ready.delete(p.id); this.nets.delete(p.id);
+      if (this.shooter === p.id) { this.pass(); if (this.shooter === p.id) this.shooter = null; }
+      if (this.phase === 'bet') { if (!this.bets.size) this.stopWait(); else setTimeout(() => this.check(), 0); }
+    }
+    check() {
+      if (this.dead || this.phase !== 'bet' || !this.bets.size || !this.ready.has(this.shooter)) return;
+      if ([...this.bets.keys()].every((id) => this.ready.has(id))) this.roll();
+    }
+    trim(p, b) { // odds can never outgrow the bet under them
+      for (const k of Object.keys(b)) if (/^(po|dpo|co\d+|do\d+)$/.test(k)) {
+        const most = crapsLimit(k, b, this.point); if (b[k] > most) { p.chips += b[k] - most; if (most) b[k] = most; else delete b[k]; }
+      }
+    }
+    act(p, m) {
+      if (this.phase !== 'bet') return;
+      const b = { ...this.of(p.id) }, log = this.logs.get(p.id) || [];
+      if (m.a === 'bet') {
+        const spot = String(m.spot), amt = whole(m.amount);
+        if (!CRAPS_SPOTS.includes(spot) || !(amt > 0)) return p.err('That bet isn’t valid here.');
+        const most = crapsLimit(spot, b, this.point), now = b[spot] || 0;
+        if (!most) return p.err(/^(po|dpo|co|do)/.test(spot) ? 'Odds go behind a bet that already has a number.' : this.point ? 'That bet opens on the next come-out roll.' : 'Come bets open once there’s a point.');
+        const add = Math.min(amt, most - now);
+        if (add <= 0) return p.err('That spot is full. Its most is ' + most.toLocaleString('en-US') + '.');
+        if (add > p.chips) return p.err('You don’t have enough chips for that bet.');
+        if (this.sum(p.id) + add > 5000) return p.err('This table takes up to 5,000 at once.');
+        p.chips -= add; b[spot] = now + add; log.push([spot, add]);
+      } else if (m.a === 'down') {
+        const spot = String(m.spot);
+        if (!Object.hasOwn(b, spot)) return;
+        if (crapsLocked(spot, this.point)) return p.err('That bet stays until it wins or loses.');
+        p.chips += b[spot]; delete b[spot]; this.trim(p, b);
+        for (let i = log.length - 1; i >= 0; i--) if (log[i][0] === spot) log.splice(i, 1);
+      } else if (m.a === 'undo') {
+        const last = log.pop(); if (!last) return;
+        const [spot, amt] = last, off = Math.min(amt, b[spot] || 0);
+        p.chips += off; b[spot] -= off; if (!b[spot]) delete b[spot]; this.trim(p, b);
+      } else if (m.a === 'roll') {
+        if (!this.bets.size) return p.err('Place a bet first.');
+        this.ready.add(p.id);
+        // once the shooter is ready, everyone else gets a few seconds to finish
+        if (p.id === this.shooter && this.until - Date.now() > 6000 * this.house.pace) this.wait(6000, () => this.roll());
+        this.push(); return this.check();
+      } else return;
+      this.put(p.id, b); this.logs.set(p.id, log); this.ready.delete(p.id);
+      if (!this.bets.size) this.stopWait(); else if (!this.timer) this.wait(25000, () => this.roll());
+      this.push();
+    }
+    roll() {
+      if (this.phase !== 'bet' || !this.bets.size) return;
+      this.phase = 'roll'; this.dice = [1 + rnd(6), 1 + rnd(6)]; this.ready.clear(); this.nets.clear(); this.rolls++;
+      this.wait(3600, () => this.settle()); this.push();
+    }
+    settle() {
+      const [a, b] = this.dice, was = this.point;
+      for (const [id, bets] of [...this.bets]) {
+        const p = this.house.players.get(id), r = crapsRoll(bets, was, a, b), before = this.sum(id);
+        if (p) p.chips += r.back;
+        this.put(id, r.bets); this.nets.set(id, r.back + this.sum(id) - before);
+      }
+      this.logs.clear(); this.call = crapsCall(was, a, b); this.point = crapsRoll({}, was, a, b).point; this.past = [a + b, ...this.past].slice(0, 14);
+      if (was && a + b === 7) this.pass();
+      this.phase = 'bet';
+      if (!this.ids.size) return this.idle();
+      this.stopWait(); if (this.bets.size) this.wait(30000, () => this.roll());
+      this.push();
+    }
+    view(p) {
+      return {
+        phase: this.phase, point: this.point, dice: this.dice, roll: this.rolls, call: this.phase === 'bet' ? this.call : '', past: this.past,
+        bets: this.of(p.id), net: this.phase === 'bet' ? this.nets.get(p.id) ?? null : null, ready: this.ready.has(p.id), canUndo: !!this.logs.get(p.id)?.length,
+        shooter: this.shooter === p.id, shooterName: this.house.nameOf(this.shooter),
+        others: [...this.ids].filter((id) => id !== p.id).map((id) => ({ name: this.house.nameOf(id), bets: this.of(id) }))
+      };
+    }
+  }
+
   const BOTS = ['Dusty', 'Marisol', 'Hank', 'Opal', 'Rusty', 'Juniper'];
   class Holdem extends Table {
     constructor(...a) { super(...a); this.game = 'holdem'; this.max = 6; this.seats = Array(6).fill(null); this.phase = 'wait'; this.board = []; this.button = -1; this.turn = -1; this.sb = 10; this.bb = 20; this.wins = []; }
@@ -534,7 +706,7 @@
   }
 
   // ---------- the house: people, tables, messages ----------
-  const GAMES = { blackjack: Blackjack, roulette: Roulette, slots: Slots, holdem: Holdem };
+  const GAMES = { blackjack: Blackjack, roulette: Roulette, craps: Craps, slots: Slots, holdem: Holdem };
   class House {
     constructor(opt = {}) {
       this.pace = opt.pace ?? 1; this.sign = opt.sign || JSON.stringify; this.read = opt.read || ((s) => { try { return JSON.parse(s); } catch { return null; } });
@@ -615,5 +787,5 @@
     tick() { const l = this.lobby(), s = JSON.stringify(l); if (s === this.lastLobby) return; this.lastLobby = s; for (const p of this.players.values()) if (p.send && !p.table) p.send(l); }
   }
 
-  return { House, rank, bjValue, isBlackjack, rouletteReturn, WHEEL, RED: [...RED], SPOTS: Object.keys(SPOTS), STRIPS, PAY, LINES, LINE_BETS, FREE_SPINS, spinReels, scoreGrid, slotsReturn, rnd, deck, GAMES };
+  return { House, crapsRoll, crapsLimit, crapsLocked, crapsCall, CRAPS_SPOTS, POINTS, ODDS_TIMES, rank, bjValue, isBlackjack, rouletteReturn, WHEEL, RED: [...RED], SPOTS: Object.keys(SPOTS), STRIPS, PAY, LINES, LINE_BETS, FREE_SPINS, spinReels, scoreGrid, slotsReturn, rnd, deck, GAMES };
 });

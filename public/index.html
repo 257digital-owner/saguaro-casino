@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Godz Casino</title>
-<meta name="claude:search" content="A play-chip casino called The Godz Casino with blackjack, roulette, a five-reel slot machine and Texas hold'em. Players sit at open tables or share a four-letter code for a private one. Styled as a desert roadside casino at dusk, in teal, coral and marigold. No real money.">
+<meta name="claude:search" content="A play-chip casino called The Godz Casino with blackjack, roulette, craps, a five-reel slot machine and Texas hold'em. Players sit at open tables or share a four-letter code for a private one. Styled as a desert roadside casino at dusk, in teal, coral and marigold. No real money.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07383d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,7 +63,8 @@ header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2
 #joinf input::placeholder{text-transform:none;color:var(--soft)}
 #joinf button{height:44px;padding:0 18px;border-radius:22px;background:var(--line);font-weight:700}
 #games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(min-width:820px){#games{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#games button:last-child:nth-child(odd){grid-column:span 2}
+@media(min-width:820px){#games{grid-template-columns:repeat(5,minmax(0,1fr))}#games button:last-child:nth-child(odd){grid-column:auto}}
 #games button{position:relative;display:flex;flex-direction:column;text-align:left;border-radius:18px;overflow:hidden;background:var(--g);color:var(--gi);padding:0}
 #games button:active{transform:scale(.98)}
 #games .art{height:112px;display:grid;place-items:center;overflow:hidden}
@@ -217,6 +218,24 @@ header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2
 .oth{position:absolute;left:4px;top:3px;display:flex;gap:2px}.oth i{width:7px;height:7px;border-radius:50%;background:var(--soft)}
 .call{font:400 34px/1.1 var(--sign);text-align:center;min-height:92px;padding-top:12px}.call small{display:block;font:600 16px/1.3 var(--body);margin-top:4px}
 @media(min-width:820px){.rl,.rl.spin{grid-template:1fr/1fr 1fr;align-items:center}.whl,.spin .whl{height:auto;overflow:visible;flex-direction:column;align-items:center}.whl svg.w,.spin .whl svg.w{width:min(44vw,56vh,470px);height:min(44vw,56vh,470px);margin:0}.past{position:static;background:none}.spin .brd{display:grid;opacity:.6}.brd{height:min(100%,560px)}}
+/* craps */
+.cr{display:grid;gap:8px;padding:8px 10px 12px;max-width:1080px;margin:auto}
+.cview{position:sticky;top:0;z-index:4;height:212px;background:var(--felt);border-radius:10px}.cview .view{border-radius:10px}
+.cview .flat{height:100%;display:grid;place-items:center;font-size:84px;line-height:1}
+.ctop,.cview .call{position:absolute;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 6px #000;z-index:2}
+.ctop{top:2px;left:8px;text-align:left;font-weight:700;line-height:1.2}.ctop b{color:var(--sun)}
+.cview .call{bottom:0;min-height:0;padding:0;font-size:24px}
+.cbd{display:grid;gap:5px;align-content:start}
+.cbd button{position:relative;min-height:50px;border-radius:9px;background:#0a474d;border:1.5px solid #bfe0dd55;font-weight:700;line-height:1.15;padding:4px 2px}
+.cbd button small{display:block;font-size:12px;color:var(--soft);font-weight:600}
+.cbd button:active{filter:brightness(1.35)}.cbd .off{opacity:.45}.cbd .pt{border-color:var(--sun);background:#8a6512}.cbd .take{outline:2px dashed var(--sun)}
+.cbd .stk{top:auto;bottom:2px;transform:none;right:2px}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.nums button{min-height:66px;padding-bottom:22px}.nums button span{font:400 24px/1 var(--sign)}.nums button small{font-size:11px}
+.ln{display:grid;grid-template-columns:2fr 1fr;gap:5px}.ln.one{grid-template-columns:1fr}.cbd .main{background:#a63b3a}
+.ln button .stk{bottom:50%;transform:translateY(50%);right:6px}
+.props{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.trav{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.trav button{width:42%;min-height:40px}
+@media(min-width:820px){.cr{grid-template-columns:1fr 1fr;height:100%;align-items:stretch}.cview{position:relative;height:100%;min-height:320px}.cbd{overflow-y:auto}}
 /* slots */
 .sl{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px 10px}
 .pot{text-align:center}.pot b{display:block;font:400 clamp(32px,10vw,50px)/1 var(--sign);color:var(--sun);font-variant-numeric:tabular-nums}
@@ -288,7 +307,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) +
 const n = (v) => Number(v || 0).toLocaleString('en-US'), signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + n(Math.abs(v));
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k) { try { return localStorage.getItem('saguaro.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('saguaro.' + k, v); } catch {} } };
-const NAMES = { blackjack: 'Blackjack', roulette: 'Roulette', slots: 'Slots', holdem: 'Hold’em' };
+const NAMES = { blackjack: 'Blackjack', roulette: 'Roulette', craps: 'Craps', slots: 'Slots', holdem: 'Hold’em' };
 let me = { name: '', chips: 0 }, S = null, lobby = null, phrases = [], priv = false, wantCode = (location.hash.match(/^#([A-Za-z0-9]{4})$/) || [])[1];
 
 /* ---------- sound ---------- */
@@ -518,6 +537,51 @@ G.slots = {
   }
 };
 
+const DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+G.craps = {
+  taking: false,
+  open() { this.taking = false; },
+  total(m) { return Object.values(m.bets).reduce((a, b) => a + b, 0); },
+  draw(m, old) {
+    if (!$('stage')._h) {
+      $('stage').innerHTML = `<div class="cr"><div class="cview">${V ? '<div class="view"></div>' : '<div class="flat" aria-hidden="true"></div>'}<p class="ctop"></p><div class="call"></div></div><div class="cbd"></div></div>`; $('stage')._h = 'cr';
+      if (V) { V.clear(); clearLabels(); view($('stage').querySelector('.view')); }
+    }
+    const rolling = m.phase === 'roll', q = (s) => $('stage').querySelector(s);
+    if (V) T.craps(m); else html(q('.flat'), rolling ? '<b>Rolling</b>' : `${DIE[m.dice[0]]} ${DIE[m.dice[1]]}`);
+    if (rolling && old && old.phase !== 'roll') { const ms = Math.max(600, m.left - 700); snd.card(); if (V) T.throwDice(m.dice, ms, snd.stop); else setTimeout(snd.stop, ms / 2); }
+    html(q('.ctop'), `${m.point ? 'Point is <b>' + m.point + '</b>' : 'Come-out roll'}<br><small>${m.shooter ? 'You’re the shooter' : esc(m.shooterName) + ' is shooting'}</small>`);
+    html(q('.call'), rolling || !m.call ? '' : `${esc(m.call)}${m.net ? `<small>${m.net > 0 ? 'You win ' + n(m.net) : 'You lose ' + n(-m.net)}</small>` : ''}`);
+    this.board(m); this.ctl(m);
+    if (old && old.phase === 'roll' && !rolling && m.net) (m.net > 0 ? snd.win : snd.lose)();
+  },
+  board(m) {
+    const b = m.bets, rolling = m.phase === 'roll';
+    const spot = (k, text, sub, cls = '') => { const most = E.crapsLimit(k, b, m.point), mine = b[k], oth = m.others.filter((o) => o.bets[k]).length;
+      return `<button data-spot="${k}" class="${cls}${most ? '' : ' off'}${this.taking && mine && !E.crapsLocked(k, m.point) ? ' take' : ''}" ${rolling ? 'disabled' : ''}><span>${text}</span>${sub ? `<small>${sub}</small>` : ''}${mine ? `<i class="stk">${n(mine)}</i>` : ''}${oth ? `<u class="oth">${'<i></i>'.repeat(Math.min(oth, 6))}</u>` : ''}</button>`; };
+    const pays = { 4: '9 to 5', 5: '7 to 5', 6: '7 to 6', 8: '7 to 6', 9: '7 to 5', 10: '9 to 5' };
+    const travelled = E.POINTS.flatMap((p) => ['c', 'd'].filter((t) => b[t + p]).map((t) => `<div class="trav"><b>${t === 'c' ? 'Come' : 'Don’t come'} ${p}: ${n(b[t + p])}</b>${spot(t + 'o' + p, 'Odds', '', 'odds')}</div>`)).join('');
+    const cbd = $('stage').querySelector('.cbd'), h = `<div class="nums">${E.POINTS.map((p) => spot('p' + p, p, pays[p], m.point === p ? 'pt' : '')).join('')}</div>${travelled}
+      <div class="ln">${spot('come', 'Come', '1 to 1')}${spot('dc', 'Don’t come', '')}</div>
+      <div class="ln one">${spot('field', 'Field 2 3 4 9 10 11 12', '2 and 12 pay double')}</div>
+      <div class="ln">${spot('dp', 'Don’t pass', 'Bar 12')}${spot('dpo', 'Lay odds', '', 'odds')}</div>
+      <div class="ln">${spot('pass', 'Pass line', '1 to 1', 'main')}${spot('po', 'Odds', '', 'odds')}</div>
+      <div class="props">${[4, 6, 8, 10].map((h) => spot('h' + h, 'Hard ' + h, h === 4 || h === 10 ? '7 to 1' : '9 to 1')).join('')}${spot('any7', 'Any 7', '4 to 1')}${spot('craps', 'Any craps', '7 to 1')}${spot('yo', 'Eleven', '15 to 1')}</div>`;
+    html(cbd, h);
+  },
+  ctl(m = S) {
+    const rolling = m.phase === 'roll', any = this.total(m) || m.others.some((o) => Object.keys(o.bets).length);
+    html($('ctl'), rolling ? `<p class="note">Dice are out${this.total(m) ? '. ' + n(this.total(m)) + ' chips on the table' : ''}</p>` :
+      `<div class="row">${picks((v) => v > me.chips, true)}</div><div class="row"><button class="btn" data-a="undo" ${m.canUndo ? '' : 'disabled'}>Undo</button><button class="btn${this.taking ? ' sun' : ''}" data-a="take" aria-pressed="${this.taking}" ${this.total(m) ? '' : 'disabled'}>${this.taking ? 'Tap a bet' : 'Take down'}</button><button class="btn go" data-a="roll" ${any && !m.ready ? '' : 'disabled'}>${m.shooter ? (m.ready ? 'Rolling soon' : 'Roll') : m.ready ? 'Waiting' : 'Ready'}</button></div>`);
+  },
+  spot(k) {
+    if (S.phase !== 'bet') return;
+    if (this.taking) { this.taking = false; if (S.bets[k]) act('down', { spot: k }); this.board(S); return this.ctl(); }
+    if (E.crapsLimit(k, S.bets, S.point)) snd.chip(); act('bet', { spot: k, amount: chip });
+  },
+  tap(a, v) { if (a === 'chip') { chip = v; store.set('chip', v); snd.chip(); return this.ctl(); } if (a === 'take') { this.taking = !this.taking; this.board(S); return this.ctl(); } act(a); }
+};
+
 const POS = [[50, 85, 50, 65], [14, 66, 30, 61], [14, 28, 31, 31], [50, 11, 50, 24], [86, 28, 69, 31], [86, 66, 70, 61]];
 G.holdem = {
   to: 0, open() { this.sizing = false; },
@@ -549,16 +613,17 @@ G.holdem = {
 };
 $('ctl').addEventListener('input', (e) => { if (e.target.id === 'amt') { G.holdem.to = +e.target.value; $('amtv').textContent = n(e.target.value); $('rz').textContent = $('rz').textContent.replace(/[\d,]+$/, n(e.target.value)); $('ctl')._h = null; } });
 $('ctl').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled || !S) return; const g = G[S.game]; b.dataset.chip ? g.tap('chip', +b.dataset.chip) : b.dataset.size ? g.tap('to', +b.dataset.size) : g.tap(b.dataset.a); });
-$('stage').addEventListener('click', (e) => { const b = e.target.closest('[data-spot]'); if (b && S?.game === 'roulette') G.roulette.spot(b.dataset.spot); });
+$('stage').addEventListener('click', (e) => { const b = e.target.closest('[data-spot]'); if (b && (S?.game === 'roulette' || S?.game === 'craps')) G[S.game].spot(b.dataset.spot); });
 
 /* ---------- lobby ---------- */
 const art = {
   blackjack: `<svg viewBox="0 0 180 112"><g transform="rotate(-11 78 60)"><rect x="44" y="14" width="62" height="88" rx="8" fill="#fffaf0"/><text x="51" y="42" font-family="Shrikhand,serif" font-size="29" fill="#d23a2e">A</text><use href="#H" x="62" y="50" width="38" height="44" fill="#d23a2e"/></g><g transform="rotate(9 112 62)"><rect x="82" y="17" width="62" height="88" rx="8" fill="#07383d33"/><rect x="80" y="14" width="62" height="88" rx="8" fill="#fffaf0"/><text x="87" y="42" font-family="Shrikhand,serif" font-size="29" fill="#16292b">K</text><use href="#S" x="98" y="50" width="38" height="44" fill="#16292b"/></g></svg>`,
   roulette: `<svg viewBox="0 0 180 112"><g transform="translate(-30 14) scale(.8)">${wheel().replace(/<\/?svg[^>]*>/g, '').replace(/ id="\w+"/g, '')}</g></svg>`,
+  craps: `<svg viewBox="0 0 180 112">${[[62, 60, -14, [[1, 1], [2, 2], [3, 3]]], [120, 54, 12, [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]]]].map(([x, y, r, p]) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-26" y="-22" width="56" height="56" rx="11" fill="#0005"/><rect x="-28" y="-28" width="56" height="56" rx="11" fill="#d23a2e"/>${p.map(([a, b]) => `<circle cx="${a * 14 - 28}" cy="${b * 14 - 28}" r="5" fill="#fffaf0"/>`).join('')}</g>`).join('')}</svg>`,
   slots: `<svg viewBox="0 0 180 112"><rect x="18" y="20" width="144" height="76" rx="13" fill="#7d2417"/>${['7', 'J', '7'].map((s, i) => `<rect x="${26 + i * 44}" y="28" width="40" height="60" rx="5" fill="#fffaf0"/><use href="#s${s}" x="${27 + i * 44}" y="39" width="38" height="38"/>`).join('')}</svg>`,
   holdem: `<svg viewBox="0 0 180 112">${[[52, 4, '#d23a2e'], [92, 7, '#e09a10'], [132, 3, '#1d8a93']].map(([x, k, c]) => Array.from({ length: k }, (_, i) => `<g transform="translate(${x} ${92 - i * 10})"><path d="M-21 0v8a21 9 0 0 0 42 0V0z" fill="${c}"/><path d="M-9 8h6v9h-6zM4 8h6v9H4z" fill="#fff"/><ellipse rx="21" ry="9" fill="${c}"/><ellipse rx="13" ry="5.500" fill="none" stroke="#fff" stroke-width="2"/></g>`).join('')).join('')}</svg>`
 };
-const TILES = [['blackjack', '#ff7a63', '#3b120b', 'Five seats against the dealer'], ['roulette', '#ffc247', '#3d2703', 'One wheel, everyone’s bets'], ['slots', '#f7dcc0', '#4a1a12', 'Shared jackpot, free spins'], ['holdem', '#1b8088', '#ffffff', 'Six seats, blinds 10 and 20']];
+const TILES = [['blackjack', '#ff7a63', '#3b120b', 'Five seats against the dealer'], ['roulette', '#ffc247', '#3d2703', 'One wheel, everyone’s bets'], ['craps', '#2f8f6f', '#ffffff', 'Throw the dice, ride the point'], ['slots', '#f7dcc0', '#4a1a12', 'Shared jackpot, free spins'], ['holdem', '#1b8088', '#ffffff', 'Six seats, blinds 10 and 20']];
 html($('games'), TILES.map(([g, c, i, l]) => `<button data-g="${g}" style="--g:${c};--gi:${i}"><div class="art">${art[g]}</div><b>${NAMES[g]}</b><span>${l}<br><strong class="cnt" id="n_${g}"></strong></span></button>`).join(''));
 function paintLobby() {
   for (const [g] of TILES) { const k = lobby.count[g]; $('n_' + g).textContent = SOLO ? '' : k ? k + ' playing' : 'Be the first in'; }
@@ -579,6 +644,7 @@ $('talk').onclick = () => { dlg(`<h2>Say to the table</h2><div class="phr">${phr
 const RULES = {
   blackjack: '<ul><li>Get closer to 21 than the dealer without going over.</li><li>Six decks, reshuffled when fewer than 80 cards are left.</li><li>An ace with a ten-value card on the deal is blackjack and pays 3 to 2. Other wins pay 1 to 1.</li><li>The dealer stands on every 17.</li><li>Double on any first two cards. Split equal values, up to four hands. Split aces get one card each.</li><li>No insurance.</li><li>Bets run from 10 to 1,000.</li></ul>',
   roulette: '<table><tr><th>Bet</th><th>Pays</th></tr><tr><td>One number</td><td>35 to 1</td></tr><tr><td>Dozen or column</td><td>2 to 1</td></tr><tr><td>Red, black, odd, even, 1–18, 19–36</td><td>1 to 1</td></tr></table><p>Single-zero wheel. When 0 lands, every outside bet loses. The house keeps 2.7% on average.</p><p>Small dots show where other players have bet. Up to 5,000 a spin.</p>',
+  craps: '<ul><li><b>Pass line</b> (come-out roll): 7 or 11 wins, 2, 3 or 12 loses. Anything else is the point. Roll it again before a 7 to win.</li><li><b>Don’t pass</b>: the other side. A come-out 12 is a tie.</li><li><b>Come</b> and <b>Don’t come</b> work the same way once a point is on.</li><li><b>Odds</b> behind those bets pay true odds, with no house edge. Up to 3x on 4 and 10, 4x on 5 and 9, 5x on 6 and 8. Lay odds up to 6x.</li><li><b>Numbers</b> (4 to 10) win each time they roll before a 7. They and the hard ways are off on the come-out.</li><li><b>Field</b>, Any 7, Any craps and Eleven last one roll.</li><li>Payouts are in whole chips, rounded down.</li><li>The shooter changes on a seven-out. If you leave, bets that can’t be taken down are rolled out and paid.</li></ul>',
   holdem: '<ul><li>Two cards of your own, five shared. Best five-card hand wins.</li><li>No limit. Blinds are 10 and 20.</li><li>You sit down with up to 1,000 chips and take your stack with you when you leave.</li><li>House players fill in when the table is short. They see only their own cards.</li><li>Miss two turns in a row and your seat opens up.</li></ul>'
 };
 $('help').onclick = () => dlg(`<h2>${NAMES[S.game]}</h2>` + (S.game === 'slots' ? `<p>Pays for each chip on a line, left to right. Ten lines play on every spin.</p><table><tr><th></th><th>3</th><th>4</th><th>5</th></tr>${['J', '7', 'H', 'D', 'T', 'C'].map((s) => `<tr><td>${sym(s)}</td>${E.PAY[s].map((p) => `<td>${p ? n(p) : 'Jackpot'}</td>`).join('')}</tr>`).join('')}</table><ul><li>The sun is wild on the middle three reels.</li><li>Three moons anywhere give ${E.FREE_SPINS} free spins.</li><li>Five natural cacti win the jackpot, in proportion to your bet. A 1,000 spin takes all of it. With a sun helping, they pay 1,000.</li><li>Over the long run it returns ${(E.slotsReturn().total * 100).toFixed(1)}% of what’s bet.</li></ul>` : RULES[S.game]));

@@ -236,6 +236,74 @@ function reelLand(grid, hit) { // returns how long until the last reel stops
 function reelWins(wins, party, grid) { reels.busy = false; reels.lines = wins; reels.party = party; slots(grid); if (party) { const t0 = performance.now(); V.tick((now) => { if (now - t0 > 3500) reels.party = false; return reels.party; }); } }
 function reelStop() { reels.busy = false; reels.land = null; }
 
+// ---------- craps ----------
+const dieMesh = () => V.mesh('die3', () => {
+  const h = .25, r = .065, N = 10, v = [], ix = [], clamp = (a) => Math.max(r - h, Math.min(h - r, a));
+  // value, outward axis, then the two axes the face is drawn along
+  [[1, [0, 1, 0], [1, 0, 0], [0, 0, 1]], [6, [0, -1, 0], [1, 0, 0], [0, 0, -1]], [2, [0, 0, 1], [1, 0, 0], [0, -1, 0]], [5, [0, 0, -1], [-1, 0, 0], [0, -1, 0]], [3, [1, 0, 0], [0, 0, -1], [0, -1, 0]], [4, [-1, 0, 0], [0, 0, 1], [0, -1, 0]]].forEach(([val, n, a, b]) => {
+    const base = v.length / 8;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const s = (i / N * 2 - 1) * h, t = (j / N * 2 - 1) * h, p = [0, 1, 2].map((k) => n[k] * h + a[k] * s + b[k] * t), q = p.map(clamp), d = p.map((c, k) => c - q[k]), L = Math.hypot(...d) || 1;
+      v.push(q[0] + d[0] / L * r, q[1] + d[1] / L * r, q[2] + d[2] / L * r, d[0] / L, d[1] / L, d[2] / L, (val - 1 + i / N) / 6, j / N);
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = base + j * (N + 1) + i; ix.push(o, o + 1, o + N + 2, o, o + N + 2, o + N + 1); }
+  });
+  return { v, ix };
+});
+const PIPS = [[[2, 2]], [[1, 1], [3, 3]], [[1, 1], [2, 2], [3, 3]], [[1, 1], [3, 1], [1, 3], [3, 3]], [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]], [[1, 1], [3, 1], [1, 2], [3, 2], [1, 3], [3, 3]]];
+const dieTex = () => tex('dice', 768, 128, (x) => { x.fillStyle = '#d23a2e'; x.fillRect(0, 0, 768, 128); x.fillStyle = '#fffaf0'; PIPS.forEach((f, i) => f.forEach(([a, b]) => { x.beginPath(); x.arc(i * 128 + a * 32, b * 32, i ? 12 : 17, 0, TAU); x.fill(); })); });
+const UP = [[0, 0], [-Math.PI / 2, 0], [0, Math.PI / 2], [0, -Math.PI / 2], [Math.PI / 2, 0], [Math.PI, 0]]; // [rx, rz] that turns each value to the top
+const rest3 = (k, v) => ({ x: k ? .55 : -.4, y: .25, z: k ? .22 : .45, rx: UP[v - 1][0], ry: k ? -.45 : .3, rz: UP[v - 1][1] });
+const dieParts = () => [{ mesh: dieMesh(), tex: dieTex(), gloss: .7 }];
+const NUM = [4, 5, 6, 8, 9, 10], nx = (n) => -2.25 + NUM.indexOf(n) * .9;
+function spotAt(k) { // where chips for each bet sit on the felt
+  const n = +k.replace(/^\D+/, ''), fixed = { pass: [-1.5, 1.5], po: [-.95, 1.72], dp: [-1.5, .95], dpo: [-.9, .95], come: [.1, -.32], dc: [-3.35, -.35], field: [1.3, .36], any7: [3.3, -1.35], yo: [3.3, -.9], craps: [3.3, -.45], h4: [3.05, 0], h6: [3.55, 0], h8: [3.05, .45], h10: [3.55, .45] };
+  if (fixed[k]) return fixed[k];
+  const what = k.replace(/\d+$/, '');
+  return what === 'p' ? [nx(n), -.85] : [nx(n) + (what.endsWith('o') ? .2 : -.2), -1.32 + (what[0] === 'd' ? -.12 : 0)];
+}
+const crapsFelt = () => tex('crapsfelt', 1024, 560, (x, w, h) => {
+  const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .62); g.addColorStop(0, '#178088'); g.addColorStop(1, '#0a5359'); x.fillStyle = g; x.fillRect(0, 0, w, h); speckle(x, w, h, 18000, .05);
+  const px = (a) => (a + 4.2) / 8.4 * w, pz = (b) => (b + 2.3) / 4.6 * h;
+  x.strokeStyle = '#e8f6f4'; x.lineWidth = 3; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const box = (x0, z0, x1, z1, text, size = 26, color = '#e8f6f4') => { x.strokeRect(px(x0), pz(z0), px(x1) - px(x0), pz(z1) - pz(z0)); x.fillStyle = color; x.font = `${size}px ${SIGN}`; x.fillText(text, px((x0 + x1) / 2), pz((z0 + z1) / 2), px(x1) - px(x0) - 8); };
+  NUM.forEach((n) => box(nx(n) - .45, -1.55, nx(n) + .45, -.68, String(n), 46, '#ffc247'));
+  box(-2.7, -.6, 2.7, -.04, 'Come', 40, '#ff9a86'); box(-3.75, -.75, -2.8, .1, 'Don’t come', 19);
+  box(-2.7, .06, 2.7, .66, 'Field  2  3  4  9  10  11  12', 30, '#ffc247'); box(-2.7, .75, 2.7, 1.17, 'Don’t pass', 26); box(-3.1, 1.27, 3.1, 1.82, 'Pass line', 38);
+  box(2.82, -1.6, 3.8, -.25, '', 20); x.font = `20px ${SIGN}`; x.fillText('Seven', px(3.0), pz(-1.35)); x.fillText('Yo 11', px(3.0), pz(-.9)); x.fillText('Craps', px(3.0), pz(-.45)); box(2.82, -.2, 3.8, .66, '', 20);
+});
+let throwing = false;
+function craps(m) {
+  V.camera({ pitch: 1, fov: .48, at: [0, 0, 0], ext: 6, pts: [[-4.25, .2, -2.35], [4.25, .2, -2.35], [-4.25, 0, 2.35], [4.25, 0, 2.35]] });
+  V.begin();
+  table('craps', G3.roundRect(8.4, 4.6, 1.3, 8), crapsFelt());
+  for (const [k, v] of Object.entries(m.bets)) { const [x, z] = spotAt(k); stack('cb' + k, v, x, z, { x, y: .9, z: 1.9 }); }
+  const on = m.point > 0;
+  V.put('puck' + (on ? 'on' : 'off'), [{ mesh: V.mesh('puckf', () => G3.face(circle(.24, 28), .08, true)), tex: tex('puck' + on, 128, 128, (x) => { x.fillStyle = on ? '#fffaf0' : '#1b2b2d'; x.fillRect(0, 0, 128, 128); x.fillStyle = on ? '#16292b' : '#fffaf0'; x.font = `52px ${SIGN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(on ? 'On' : 'Off', 64, 68); }), gloss: .3 },
+    { mesh: V.mesh('puckw', () => G3.lathe([[.24, 0], [.24, .08]], 28)), color: on ? '#fffaf0' : '#1b2b2d' }], on ? { x: nx(m.point), z: -1.72 } : { x: -3.4, z: -1.2 });
+  const busy = throwing && V.has('d0') && m.phase === 'roll';
+  [0, 1].forEach((k) => V.put('d' + k, dieParts(), busy ? V.node('d' + k).to : rest3(k, m.dice[k]), { ms: 1 }));
+  V.end();
+}
+function throwDice(dice, ms, hit) { // across the table, off the far wall, and back to rest showing the server's numbers
+  const t0 = performance.now(), T = V.calm ? 1 : ms; throwing = true;
+  const spin = [0, 1].map((k) => [(2 + k) * TAU, (1 + Math.random()) * Math.PI * (k ? -1 : 1), (1 + k) * TAU]); let bounced = false;
+  V.tick((now) => {
+    const k = Math.min(1, (now - t0) / T);
+    for (const i of [0, 1]) {
+      const n = V.node('d' + i); if (!n) return (throwing = false);
+      const end = rest3(i, dice[i]), wallX = -3.3 + i * .3, startX = 3.3, startZ = 1.3 - i * .6, out = k < .5, u = out ? k / .5 : 1 - (1 - (k - .5) / .5) ** 2.4;
+      const x = out ? startX + (wallX - startX) * u : wallX + (end.x - wallX) * u, z = out ? startZ + (-.9 + i * .5 - startZ) * u : -.9 + i * .5 + (end.z + .9 - i * .5) * u;
+      const hop = out ? Math.abs(Math.sin(u * Math.PI * 1.5)) * (1.1 - u * .5) + (1 - u) * .5 : Math.abs(Math.sin(u * Math.PI * 2.5)) * .6 * (1 - u) ** 1.5;
+      const left = (1 - k) ** 2;
+      Object.assign(n.pose, { x, y: .25 + hop, z, rx: end.rx + spin[i][0] * left, ry: end.ry + spin[i][1] * left, rz: end.rz + spin[i][2] * left, s: 1 }); Object.assign(n.to, n.pose);
+    }
+    if (!bounced && k >= .5) { bounced = true; hit?.(); }
+    if (k >= 1) throwing = false;
+    return k < 1;
+  });
+}
+
 // ---------- lobby ----------
 function lobby() {
   V.camera({ pitch: .62, fov: .55, at: [0, 0, 0], ext: 6, pts: [[-3.2, 0, 0], [3.2, 0, 0], [0, 1.4, -1.6], [0, 0, 2.1]] });
@@ -250,6 +318,6 @@ function lobby() {
 }
 const pips = (n) => tex('pips' + n, 128, 128, (x) => { x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d23a2e'; for (const [a, b] of { 3: [[32, 32], [64, 64], [96, 96]], 5: [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]] }[n]) { x.beginPath(); x.arc(a, b, 12, 0, TAU); x.fill(); } });
 
-document.fonts?.ready.then(() => { for (const p of ['card', 'felt', 'wheelface', 'strip']) V.retexture(p); onArt(); });
-return { blackjack, holdem, wheel, roll, rest, slots, reelSpin, reelLand, reelWins, reelStop, lobby, loaded, repaint: (f) => { onArt = f; } };
+document.fonts?.ready.then(() => { for (const p of ['card', 'felt', 'wheelface', 'strip', 'crapsfelt', 'puck']) V.retexture(p); onArt(); });
+return { craps, throwDice, blackjack, holdem, wheel, roll, rest, slots, reelSpin, reelLand, reelWins, reelStop, lobby, loaded, repaint: (f) => { onArt = f; } };
 };
