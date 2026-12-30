@@ -15,7 +15,7 @@ function apply(list, issue, label) {
   if (lineup(rest).some((x) => x && x.url === url)) throw new Error('Not added. That game is already on a machine.');
   const games = lineup([...rest, g]);
   const added = games.find((x) => x && x.url === url && x.by !== undefined);
-  if (!added) throw new Error('Not added. Check the name, and that not all ' + (MACHINES - 2) + ' open machines are full.');
+  if (!added) throw new Error('Not added. Check the name, and that not all ' + (MACHINES - 3) + ' open machines are full.');
   return [...rest, { issue: issue.number, title: added.title, by: added.by, url }];
 }
 module.exports = { read, apply };

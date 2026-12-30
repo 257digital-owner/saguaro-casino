@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Dr Ben Pinball</title>
+<style>
+html,body{margin:0;height:100%;background:#04170f;color:#fff;font:600 15px system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{display:flex;flex-direction:column;height:100%;max-width:620px;margin:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#head{flex:none;margin:6px 8px 0;border:3px solid #d9a93a;border-radius:12px;background:#000;box-shadow:0 0 18px #3dff8a55;overflow:hidden}
+#screen{display:block;width:100%;aspect-ratio:4/1}
+#table{flex:1;min-height:0;width:100%;display:block}
+#bar{flex:none;display:flex;gap:8px;padding:6px 8px}
+button{border:0;border-radius:22px;min-height:44px;padding:0 16px;font:800 15px system-ui,sans-serif;background:#ffc94d;color:#241505;cursor:pointer}
+#bar button{flex:1;background:#12402c;color:#fff;border:1px solid #ffffff40}
+.over{position:fixed;inset:0;background:#03120bee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;overflow:auto;z-index:5}
+.over[hidden]{display:none}
+h1{margin:0;font-size:46px;color:#54f08f;text-shadow:0 3px 0 #0a5a30,0 0 20px #3dff8a88}
+p{margin:0;max-width:330px;line-height:1.4}
+ol{margin:0;padding:0 0 0 22px;text-align:left;font-variant-numeric:tabular-nums}
+input{height:44px;border-radius:12px;border:2px solid #d9a93a;background:#000;color:#fff;font:800 18px system-ui;text-align:center;width:200px;user-select:text;-webkit-user-select:text}
+canvas.ben{width:170px;height:170px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="head"><canvas id="screen" width="640" height="160" aria-label="Machine screen"></canvas></div>
+  <canvas id="table" aria-label="Pinball table"></canvas>
+  <div id="bar"><button id="swap">Swap pill</button><button id="nudge">Nudge</button><button id="mute">Sound on</button></div>
+</div>
+<div class="over" id="title">
+  <canvas class="ben" id="portrait" width="340" height="340"></canvas>
+  <h1>Dr Ben</h1>
+  <p>Roll Dr Ben into germs that match his pill colour. Spell B-E-N for multiball. Earn 3 Rift Keys to unlock Hellrift 3D.</p>
+  <p>Tap left or right side for flippers. Hold, then let go, to launch.<br><small>Keys: Z and / flip, space launches, C swaps, N nudges.</small></p>
+  <button id="start">Play</button>
+</div>
+<div class="over" id="end" hidden>
+  <h1 style="font-size:34px">Game over</h1>
+  <p id="final"></p>
+  <input id="pname" maxlength="14" placeholder="Your name" aria-label="Your name">
+  <button id="save">Save high score</button>
+  <p id="msg" role="status"></p>
+  <ol id="board"></ol>
+  <button id="hell" hidden>Play Hellrift 3D</button>
+  <button id="again">Play again</button>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

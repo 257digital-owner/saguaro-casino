@@ -1,4 +1,4 @@
-/* The hall you walk around in: Ben's Arcade: twenty machines. Two are the house's own games, eighteen are for games people send in.
+/* The hall you walk around in: Ben's Arcade: twenty-one machines. Three are the house's own games, eighteen are for games people send in.
    Still objects are merged into a few big batches and lit once at start-up (with shadows), so phones only draw them.
    Glossy things reflect the finished room, and the floor mirrors it live. */
 window.World = function (V, E, hooks) {
@@ -30,7 +30,7 @@ const cells = {}, sheet = (name, w, h) => { let x = 0, y = 0, row = 0; const lis
   return { name, w, h, list, cell(id, cw, ch, draw) { if (x + cw > w) { x = 0; y += row; row = 0; } if (y + ch > h) console.error('sheet full at ' + id); list.push([x, y, cw, ch, draw]); cells[id] = [(x + 1) / w, (y + 1) / h, (x + cw - 1) / w, (y + ch - 1) / h]; x += cw; row = Math.max(row, ch); },
     paint() { return B.cv(w, h, (c) => { for (const [a, b, cw, ch, draw] of list) { c.save(); c.translate(a, b); c.beginPath(); c.rect(0, 0, cw, ch); c.clip(); draw(c, cw, ch); c.restore(); } }); } }; };
 const signs = sheet('signs', 2048, 2048);
-const COUNT = E.MACHINES, HUES = [[PAL.sun, PAL.orange], [PAL.red, PAL.sun], [PAL.pink, PAL.violet], [PAL.cyan, PAL.violet], [PAL.lime, PAL.cyan], [PAL.orange, PAL.pink], [PAL.violet, PAL.cyan]], hue = (k) => HUES[k < 2 ? k : 2 + (k - 2) % 5];
+const COUNT = E.MACHINES, HUES = [[PAL.sun, PAL.orange], [PAL.red, PAL.sun], [PAL.pink, PAL.violet], [PAL.cyan, PAL.violet], [PAL.lime, PAL.cyan], [PAL.orange, PAL.pink], [PAL.violet, PAL.cyan]], hue = (k) => HUES[k < E.OWN.length ? k : 2 + (k - E.OWN.length) % 5];
 let games = E.lineup([]);
 const art = {}; // the house games' own pictures, shown on their screens and posters
 for (const g of E.OWN) { const im = new Image(); im.onload = () => { art[g.url] = im; }; im.src = g.art; }
@@ -68,6 +68,20 @@ function cabinet(k) {
   add(B.cyl(.012, .1, 8), { x: -.22, y: 1.04, z: .3 }, chrome); add(B.ball(.034, 14, 10), { x: -.22, y: 1.15, z: .3 }, { c: a, g: .85 }); for (let i = 0; i < 6; i++) add(B.cyl(.022, .022, 12), { x: .05 + i % 3 * .09, y: 1.035 + (i / 3 | 0) * .021, z: .36 - (i / 3 | 0) * .085, rx: .28 }, glow([a, b, PAL.sun][i % 3], 1.1));
   solid(-w / 2 - .02, -.44, w / 2 + .02, .48, 1.95); lamp(0, 1.4, 1, a, .9, 2.6, false); station('arcade', k, 1.0, [0, 1.35, 0]);
 }
+function pinball(k) { // legs, a sloped playfield under glass, and an upright backbox with the screen
+  const [a, b] = hue(k), w = .72, body = { c: '#0f4a2c', g: .7 }, q = (p1, p2, p3, p4, mat) => add(B.quad(p1, p2, p3, p4), null, mat);
+  for (const x of [-.31, .31]) for (const [z, h] of [[-.56, .84], [.6, .7]]) add(B.box(.05, h, .05, .01), { x, z }, chrome);
+  const fy = .82, by = 1.0, fz = .68, bz = -.62, l = -w / 2, r = w / 2;
+  q([l + .05, fy + .012, fz - .05], [r - .05, fy + .012, fz - .05], [r - .05, by + .012, bz + .05], [l + .05, by + .012, bz + .05], { t: 'screens', uv: scr(k), e: .6, g: .85 });
+  q([l, fy, fz], [r, fy, fz], [r, by, bz], [l, by, bz], black);
+  q([l, fy - .2, fz], [r, fy - .2, fz], [r, fy, fz], [l, fy, fz], body);
+  for (const x of [l, r]) { q([x, fy - .2, fz], [x, by - .24, bz], [x, by, bz], [x, fy, fz], body); add(B.tube([[x, fy + .03, fz], [x, by + .03, bz]], .02, false, 6), null, glow(x < 0 ? a : b, 1.9)); add(B.ball(.03, 12, 9), { x: x * 1.06, y: fy - .08, z: fz - .12 }, glow('#ff3b4e', 1)); }
+  add(B.tube([[l, fy + .04, fz], [r, fy + .04, fz]], .022, false, 8), null, chrome); add(B.ball(.035, 14, 10), { x: .24, y: fy - .1, z: fz + .05 }, { c: '#ff3b4e', g: .9 });
+  add(B.box(w + .06, .8, .16, .03), { y: by - .04, z: bz - .08 }, black);
+  q([l + .02, by + .24, bz + .012], [r - .02, by + .24, bz + .012], [r - .02, by + .68, bz + .012], [l + .02, by + .68, bz + .012], { t: 'signs', uv: cells['mq_' + k], e: 1.5, g: .6 });
+  add(B.tube([[l, by + .22, bz + .02], [r, by + .22, bz + .02], [r, by + .71, bz + .02], [l, by + .71, bz + .02]], .016, true, 6), null, glow('#ffd23f', 2));
+  solid(-w / 2 - .03, -.82, w / 2 + .03, .72, 1.1); lamp(0, 1.5, .7, a, .9, 2.6, false); station('arcade', k, 1.2, [0, 1.15, -.2]);
+}
 const staff = [];
 // ---------- the building ----------
 function hall() {
@@ -95,8 +109,10 @@ function hall() {
     lamp(0, 3.4, -1.3, '#ffffff', 5, 6, false); lamp(0, 3, 1.4, PAL.sun, 2.5, 5, false); solid(-2.9, -.45, 2.9, .45, 1.05); solid(-2.9, -3.3, 2.9, -2.5, 3.4); const p = tp(grp, 0, 0, -1.1); staff.push({ x: p[0], z: p[2], r: 0, look: [0, 2, 1, 6] }); station('wardrobe', -1, 1.25, [0, 1.6, -2.4], { reach: 2.6 }); });
   // the two house games stand in the middle, bigger than the rest
   [[0, -2.5, .35], [1, 2.5, -.35]].forEach(([k, x, ry]) => { place({ x, z: 2, ry, s: 1.35 }, () => cabinet(k)); add(B.tube(Array.from({ length: 48 }, (_, i) => [x + Math.cos(i / 48 * TAU) * 1.05, .006, 2 + Math.sin(i / 48 * TAU) * 1.05]), .02, true, 5), null, gold); stations[stations.length - 1].reach = 1.4; lamp(x, 3.2, 3.2, '#ffd98a', 3, 5, false); });
+  // Dr Ben's pinball table stands between them
+  place({ x: 0, z: 2, s: 1.35 }, () => pinball(2)); add(B.tube(Array.from({ length: 48 }, (_, i) => [Math.cos(i / 48 * TAU) * 1.05, .007, 2 + Math.sin(i / 48 * TAU) * 1.05]), .02, true, 5), null, glow(PAL.lime, 1.6)); stations[stations.length - 1].reach = 1.4; lamp(0, 3.2, 3.2, '#8dffb8', 3, 5, false);
   // eighteen machines for everyone else, nine down each wall
-  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) place({ x: s * (HX - .8), z: 9 - i * 2.75, ry: -s * PI / 2 }, () => cabinet((s < 0 ? 2 : 11) + i));
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) place({ x: s * (HX - .8), z: 9 - i * 2.75, ry: -s * PI / 2 }, () => cabinet((s < 0 ? 3 : 12) + i));
   // the giant joystick, facing its golden twin across the hall
   for (const jx of [-6, 6]) place({ x: jx, z: -7.5, s: .9 }, () => { add(B.cyl(.82, .16, 40), null, { c: '#1a1433', g: .7 }); add(B.tube(Array.from({ length: 40 }, (_, i) => [Math.cos(i / 40 * TAU) * .8, .17, Math.sin(i / 40 * TAU) * .8]), .022, true), null, glow(PAL.cyan, 2.2)); add(B.box(1.05, .62, 1.05, .12), { y: .16 }, { c: '#2a1a8a', g: .8 }); add(B.cyl(.24, .07, 30, .19), { y: .78 }, black); add(B.cyl(.07, .85, 18), { y: .8, rz: -.1 }, chrome); add(B.ball(.34, 34, 22), { x: .1, y: 1.92 }, { c: '#ff1f4b', g: .95 }); [[PAL.sun, -.3], [PAL.lime, 0], [PAL.pink, .3]].forEach(([c, x], i) => add(B.cyl(.085, .05, 22, .075), { x, y: .47, z: .52, rx: PI / 2 }, glow(c, 1.4, .1 + i * .3))); solid(-.72, -.72, .72, .72, 1.4); lamp(0, 2.7, 1, '#ff7ab8', 2.4, 4.5, false); });
   // mirror ball
@@ -235,7 +251,7 @@ function shoot(eye, at, fov, asp, rings) {
   if (q > 0) { const mw = Math.max(64, cw * q | 0), mh = Math.max(64, ch * q | 0); if (!mirror || mirror.w !== mw || mirror.h !== mh) { mirror?.free(); mirror = V.target(mw, mh, true); } gl.bindFramebuffer(gl.FRAMEBUFFER, mirror.f); gl.viewport(0, 0, mw, mh); gl.clearColor(.01, .008, .02, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); setup(G.mul(VP, REFLECT), [eye[0], -eye[1], eye[2]], { w: mw, h: mh }); still(ORDER, 0); lively(eye, 9); }
   V.openFrame([.01, .008, .02]); setup(VP, eye, { w: cw, h: ch, mirror: q > 0 ? mirror.t : null, cubes: true }); still(ORDER, 0); still(FLOORS, q > 0 ? 1 : 0);
   gl.useProgram(blob.p); gl.uniformMatrix4fv(blob.u.VP, false, VP); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(shadowQuad.vao); for (const a of everyone()) { gl.uniformMatrix4fv(blob.u.M, false, M4({ x: a.x, y: .012, z: a.z, s: .85 })); gl.uniform4f(blob.u.c, 0, 0, 0, .75); gl.drawElements(gl.TRIANGLES, shadowQuad.n, gl.UNSIGNED_SHORT, 0); }
-  if (rings) { gl.blendFunc(gl.ONE, gl.ONE); for (const s of stations) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d > 7) continue; const on = s === near, c = s.kind === 'wardrobe' || s.game < 2 ? [1, .72, .18] : games[s.game] ? [.1, .8, 1] : [.9, .2, .7]; gl.uniformMatrix4fv(blob.u.M, false, M4({ x: s.x, y: .015, z: s.z, s: on ? 1 + Math.sin(now * 5) * .05 : .7 })); gl.uniform4f(blob.u.c, ...c, 1 + (on ? 1.6 : .5 * (1 - d / 7))); gl.drawElements(gl.TRIANGLES, shadowQuad.n, gl.UNSIGNED_SHORT, 0); } }
+  if (rings) { gl.blendFunc(gl.ONE, gl.ONE); for (const s of stations) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d > 7) continue; const on = s === near, c = s.kind === 'wardrobe' || s.game < E.OWN.length ? [1, .72, .18] : games[s.game] ? [.1, .8, 1] : [.9, .2, .7]; gl.uniformMatrix4fv(blob.u.M, false, M4({ x: s.x, y: .015, z: s.z, s: on ? 1 + Math.sin(now * 5) * .05 : .7 })); gl.uniform4f(blob.u.c, ...c, 1 + (on ? 1.6 : .5 * (1 - d / 7))); gl.drawElements(gl.TRIANGLES, shadowQuad.n, gl.UNSIGNED_SHORT, 0); } }
   const s = 0; gl.depthMask(true); gl.disable(gl.BLEND); setup(VP, eye, { w: cw, h: ch, cubes: true }); lively(eye, 40); through(); V.closeFrame({ bloom: .9, expo: 1.16, vig: .7, cut: 1.1, lens: V.lens(.12, 70, fov, asp), aoR: .42, aoK: 1.25, lo: [mix(.1, .22, s), mix(.0, .06, s), mix(.5, .16, s)], hi: [mix(.1, .3, s), mix(.12, .16, s), mix(.22, 0, s)] }); return VP;
 }
 const project = (x, y, z) => { if (!VPm) return null; const q = tp(VPm, x, y, z), w = VPm[3] * x + VPm[7] * y + VPm[11] * z + VPm[15]; if (w < .2) return null; const [W, H] = V.size(); return [(q[0] / w * .5 + .5) * W, (.5 - q[1] / w * .5) * H, w]; };

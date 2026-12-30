@@ -9,17 +9,18 @@
   const PHRASES = ['Hi', 'Good game', 'Ouch', 'So close', 'Nice one', 'Play with me'];
   const HATS = ['None', 'Ball cap', 'Headphones', 'Party cone', 'Laurel wreath', 'Top hat', 'Winged helm', 'Gold crown'];
   const LOOKS = { c: 8, k: 6, h: 8 }, HALL = { x: 11.5, z0: -19.5, z1: 15.5 };
-  const MACHINES = 20;
-  // The first two machines are the house's own games. The other 18 are for games people send in.
+  const MACHINES = 21;
+  // The first three machines are the house's own (the third is a pinball table). The other 18 are for games people send in.
   const OWN = [
     { title: 'Cryptbreakers', by: 'Ben', url: 'https://cryptbreakers.onrender.com/', art: 'art/cryptbreakers.png' },
-    { title: 'Hellrift', by: 'Ben', url: 'https://257digital-owner.github.io/Hellrift/', art: 'art/hellrift.jpg' }
+    { title: 'Hellrift', by: 'Ben', url: 'https://257digital-owner.github.io/Hellrift/', art: 'art/hellrift.jpg' },
+    { title: 'Dr Ben', by: 'Ben', url: 'drben/', art: 'art/drben.jpg' }
   ];
   const text = (v, max) => String(v ?? '').replace(/[^\p{L}\p{N} ._'!?:&-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max);
   function gameUrl(v) { // only secure web links, with no sign-in details hidden in them
     try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.username && !u.password && u.hostname.includes('.') && u.href.length <= 300 ? u.href : ''; } catch { return ''; }
   }
-  // The list of 20 machines. `sent` is what the owner has approved; anything odd in it is left off.
+  // The list of 21 machines. `sent` is what the owner has approved; anything odd in it is left off.
   function lineup(sent, ownHost = '') {
     const out = OWN.slice(), seen = new Set(OWN.map((g) => g.url));
     for (const g of Array.isArray(sent) ? sent : []) {

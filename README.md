@@ -1,6 +1,6 @@
 # Ben's Arcade
 
-A 3D arcade you walk around in with other players online. It has 20 machines: **Cryptbreakers** and **Hellrift**, plus 18 open ones for games people make with Claude and Godot. Play is free.
+A 3D arcade you walk around in with other players online. It has 21 machines: **Cryptbreakers**, **Hellrift** and the **Dr Ben** pinball table, plus 18 open ones for games people make with Claude and Godot. Play is free.
 
 ## Approve someone's game
 
@@ -24,15 +24,17 @@ Unzip into the project folder and add a `BensArcadeCabinet3D`, `BensArcadeCabine
 
 | File | What it holds |
 | --- | --- |
-| `public/engine.js` | The 20 machines, players and the hall |
+| `public/engine.js` | The 21 machines, players and the hall |
 | `server.js`, `ws.js` | Web server and WebSocket |
 | `public/index.html` | Page, screens and controls |
+| `public/drben/` | Dr Ben pinball. Put the Hellrift 3D link in `rewards.json` to switch on the reward |
 | `public/gl.js`, `public/build.js`, `public/world.js` | 3D renderer, shapes and the room |
 | `games.json`, `scripts/approve.js`, `.github/` | Submitted games and the approval steps |
 | `godot/addons/bens_arcade` | The Godot add-on. After editing it, rebuild `public/bens-arcade-godot.zip` |
 
 ## Good to know
 
+- Dr Ben high scores are held by the server with no database. After a restart, a player's best returns the next time they open the table. Scores are reported by the browser, so a determined person could fake one.
 - Names and looks are signed and kept in each player's browser, so they survive restarts.
 - Games on the machines are hosted by their makers. Check a link before approving it, and remember the maker can change the game later.
 - Render's free plan sleeps after about 15 minutes without traffic, and waking takes up to a minute.

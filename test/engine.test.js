@@ -1,12 +1,12 @@
-// node test/engine.test.js : the 20 machines, link checks, the hall and the approval script
+// node test/engine.test.js : the 21 machines, link checks, the hall and the approval script
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const E = require('../public/engine.js'), { apply } = require('../scripts/approve.js');
 const full = E.lineup([]);
-assert.equal(full.length, 20); assert.equal(full.filter(Boolean).length, 2); assert.deepEqual(full.slice(0, 2).map((g) => g.title), ['Cryptbreakers', 'Hellrift']);
+assert.equal(full.length, 21); assert.equal(full.filter(Boolean).length, 3); assert.deepEqual(full.slice(0, 2).map((g) => g.title), ['Cryptbreakers', 'Hellrift']); assert.equal(full[2].title, 'Dr Ben');
 for (const bad of ['http://a.com', 'javascript:alert(1)', 'data:text/html,x', 'https://u:p@a.com', 'https://localhost', 'nonsense']) assert.equal(E.gameUrl(bad), '', bad);
-assert.equal(E.lineup([{ title: 'Mine', url: 'https://me.example/' }], 'me.example')[2], null, 'the arcade cannot hold itself');
-assert.equal(E.lineup(Array.from({ length: 40 }, (_, i) => ({ title: 'G' + i, url: 'https://g.example/' + i }))).length, 20);
-assert.equal(E.lineup([{ title: '<img src=x>', url: 'https://g.example/' }])[2].title, 'img srcx');
+assert.equal(E.lineup([{ title: 'Mine', url: 'https://me.example/' }], 'me.example')[3], null, 'the arcade cannot hold itself');
+assert.equal(E.lineup(Array.from({ length: 40 }, (_, i) => ({ title: 'G' + i, url: 'https://g.example/' + i }))).length, 21);
+assert.equal(E.lineup([{ title: '<img src=x>', url: 'https://g.example/' }])[3].title, 'img srcx');
 const issue = (n, url) => ({ number: n, body: `### Game name\n\nSky Run\n\n### Your name\n\nAda\n\n### Game link\n\n${url}\n` });
 let list = apply([], issue(1, 'https://ada.itch.io/sky'), 'approved');
 assert.deepEqual(list, [{ issue: 1, title: 'Sky Run', by: 'Ada', url: 'https://ada.itch.io/sky' }]);
@@ -21,7 +21,7 @@ a.recv({ t: 'hello', name: 'Ada' }); b.recv({ t: 'hello', name: 'Bo' });
 a.recv({ t: 'walk', x: 99, z: 0, r: 0 }); b.recv({ t: 'walk', x: 1, z: 1, r: 0 }); a.recv({ t: 'play', k: 1 }); a.recv({ t: 'play', k: 7 }); house.crowdTick();
 const crowd = seen[1].findLast((m) => m.t === 'crowd'); assert.equal(crowd.on[0].g, 'Hellrift'); assert.equal(crowd.on[0].a[0], E.HALL.x);
 a.recv({ t: 'look', l: [1, 2, 7, 3] }); assert.deepEqual(seen[0].findLast((m) => m.t === 'me').look, [1, 2, 7, 3]);
-house.setGames(E.lineup(list)); assert.equal(seen[1].findLast((m) => m.t === 'games').games[2].title, 'Sky Run');
+house.setGames(E.lineup(list)); assert.equal(seen[1].findLast((m) => m.t === 'games').games[3].title, 'Sky Run');
 
 // the Godot download holds exactly the add-on files in this repo
 const zip = fs.readFileSync(path.join(__dirname, '..', 'public', 'bens-arcade-godot.zip')), zlib = require('zlib');
